@@ -1,0 +1,20 @@
+{
+  "empty": "No media player",
+  "untitled": "Untitled track",
+  "player": "Player %1 of %2: %3",
+  "playing": "Playing",
+  "paused": "Paused",
+  "stopped": "Stopped",
+  "previous": "Previous",
+  "play": "Play",
+  "pause": "Pause",
+  "next": "Next",
+  "shuffleOn": "Shuffle on",
+  "shuffleOff": "Shuffle off",
+  "repeatOff": "Repeat off",
+  "repeatTrack": "Repeat track",
+  "repeatPlaylist": "Repeat playlist",
+  "volume": "Volume: %1%",
+  "time": "%1 / %2",
+  "keys": "Space play/pause · h/l seek 5s · Shift+H/L seek 15s\nShift+J/K next/previous track · j/k switch player\n−/+ volume · s shuffle · r repeat · Esc close"
+}

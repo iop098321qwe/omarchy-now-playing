@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "grymm.now-playing",
+  "name": "Now Playing",
+  "version": "1.0.0",
+  "description": "Keyboard-driven MPRIS player controls",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Panel.qml" },
+  "barWidget": {
+    "displayName": "Now Playing",
+    "description": "Track details, playback controls, and player selection",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

@@ -1,3 +1,30 @@
 # Omarchy Now Playing
 
 Keyboard-driven now-playing controls for the Omarchy shell.
+
+## Install
+
+```sh
+omarchy plugin add https://github.com/iop098321qwe/omarchy-now-playing --enable
+```
+
+The widget defaults to the right side of the bar. Click it to open the panel.
+For a global shortcut, add this to `~/.config/hypr/bindings.lua`:
+
+```lua
+o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
+```
+
+## Controls
+
+- `?`: show or hide shortcut hints.
+- `Space`: play or pause.
+- `j` / `k`: next or previous track.
+- `Shift+J` / `Shift+K`: switch players. Up and Down also switch players.
+- `h` / `l`: seek backward or forward 5 seconds.
+- `Shift+H` / `Shift+L`: seek backward or forward 15 seconds.
+- `-` / `+`: lower or raise player volume.
+- `s` / `r`: toggle shuffle or cycle repeat mode.
+- `Esc`: close the panel.
+
+The available controls depend on what the selected MPRIS player supports.

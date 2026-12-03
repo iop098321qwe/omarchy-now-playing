@@ -25,6 +25,7 @@ o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
 - `Shift+H` / `Shift+L`: seek backward or forward 15 seconds.
 - `-` / `+`: lower or raise player volume.
 - `s` / `r`: toggle shuffle or cycle repeat mode.
-- `Esc`: close the panel.
+- `Tab` / `Shift+Tab`: switch to the next or previous bar panel.
+- `Esc` or any unassigned key received by the panel: close the panel.
 
 The available controls depend on what the selected MPRIS player supports.

@@ -15,6 +15,8 @@ Panel {
   readonly property var media: bar?.shell?.firstPartyServiceFor("omarchy.media") ?? null
   readonly property var players: Mpris.players.values
   property string selectedPlayer: ""
+  property var playingNames: []
+  property var playbackHistory: []
   property bool hintsVisible: false
   property string spotifyNoticeKey: ""
   property var spotifyLiked: null
@@ -22,8 +24,11 @@ Panel {
   property string spotifySetupFeedback: ""
   readonly property string spotifyScript: decodeURIComponent(
     Qt.resolvedUrl("spotify_library.py").toString().replace(/^(?:file|qs):\/\//, ""))
+  readonly property var recentPlayers: playbackHistory
+    .map(name => players.find(p => p.dbusName === name)).filter(p => !!p)
   readonly property var player: players.find(p => p.dbusName === selectedPlayer)
-    ?? media?.activePlayer ?? players.find(p => p.isPlaying) ?? players[0] ?? null
+    ?? recentPlayers.find(p => p.isPlaying) ?? players.find(p => p.isPlaying)
+    ?? recentPlayers[0] ?? media?.activePlayer ?? players[0] ?? null
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
   readonly property bool spotifySelected: player?.dbusName === "org.mpris.MediaPlayer2.spotify"
@@ -65,19 +70,40 @@ Panel {
     }
   }
 
+  // Track playback even while the panel is closed.
+  Instantiator {
+    model: root.players
+    delegate: Connections {
+      required property var modelData
+      target: modelData
+      function onIsPlayingChanged() { root.updatePlaybackHistory() }
+    }
+  }
+
+  function updatePlaybackHistory() {
+    const names = players.map(p => p.dbusName)
+    const nowPlaying = players.filter(p => p.isPlaying).map(p => p.dbusName)
+    const started = nowPlaying.filter(name => !playingNames.includes(name))
+    playbackHistory = started.concat(playbackHistory.filter(
+      name => names.includes(name) && !started.includes(name)))
+    playingNames = nowPlaying
+  }
+
+  Component.onCompleted: updatePlaybackHistory()
   onPlayersChanged: {
+    updatePlaybackHistory()
     if (!players.some(p => p.dbusName === selectedPlayer)) selectedPlayer = ""
   }
 
-  // Keep controls on the same player when pausing changes the shell's
-  // automatically selected source. Follow the active source between opens.
+  // Keep controls on the selected player until the panel closes.
   onOpenedChanged: {
-    selectedPlayer = opened ? (player?.dbusName ?? "") : ""
     if (!opened) {
+      selectedPlayer = ""
       hintsVisible = false
       spotifyNoticeTimer.stop()
       spotifyNoticeKey = ""
     } else {
+      selectedPlayer = player?.dbusName ?? ""
       spotifyLiked = null
       Qt.callLater(refreshSpotifyStatus)
     }

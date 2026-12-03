@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Commons as Commons
@@ -37,6 +38,17 @@ Panel {
   implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + Style.space(16)
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  Connections {
+    target: Hyprland
+    enabled: root.opened
+
+    function onRawEvent(event) {
+      if (event.name === "workspacev2" || event.name === "activespecialv2") {
+        root.close()
+      }
+    }
+  }
 
   onPlayersChanged: {
     if (!players.some(p => p.dbusName === selectedPlayer)) selectedPlayer = ""

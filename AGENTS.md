@@ -39,7 +39,7 @@ or release automation.
 ## Repository Overview
 
 - `Panel.qml` and `manifest.json` define the widget at the repository root.
-- `i18n/` holds translations; `docs/` links to the root guides.
+- `i18n/` holds translations; `docs/` holds the guides and site pages.
 - `site/` is generated Zensical output.
 
 ## Tracked Files Overview
@@ -54,12 +54,14 @@ or release automation.
 - `README.md`: Installation and shortcut guide.
 - `commitlint.config.cjs`: Conventional Commit rules.
 - `docs/AGENTS.md` and `docs/README.md`: Include the root guides.
+- `docs/spotify-setup.md`: Spotify authorization and troubleshooting guide.
 - `done.txt`: Root completed task list placeholder for bootstrap workflows.
 - `i18n/en.json`: English text and shortcut hints.
 - `inbox.txt.tuxedo-lock`: Blank Tuxedo inbox lock placeholder.
 - `manifest.json`: Omarchy plugin metadata and widget entry point.
 - `package-lock.json` and `package.json`: Locked npm tooling dependencies.
 - `site/`: Generated documentation output; individual files omitted.
+- `spotify_library.py`: Spotify authorization and library save helper.
 - `todo.txt`: Root task list placeholder for bootstrap workflows.
 - `zensical.toml`: Documentation site configuration and navigation.
 
@@ -145,6 +147,8 @@ or release automation.
 
 - An MPRIS player provides metadata and playback controls over the session
   bus. Capabilities vary by player.
+- Spotify saves require Python 3, Omarchy's browser launcher for authorization,
+  and Spotify Web API access. The widget displays feedback in its panel.
 
 ## Troubleshooting
 

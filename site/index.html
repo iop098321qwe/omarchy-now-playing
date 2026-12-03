@@ -18,7 +18,7 @@
       
       
       
-        <link rel="next" href="./AGENTS/">
+        <link rel="next" href="./spotify-setup/">
       
       
         
@@ -330,10 +330,47 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#spotify-liked-songs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Spotify Liked Songs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./spotify-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Spotify setup
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -426,6 +463,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#spotify-liked-songs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Spotify Liked Songs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -456,6 +504,7 @@
 
 <h1 id="omarchy-now-playing">Omarchy Now Playing<a class="headerlink" href="#omarchy-now-playing" title="Permanent link">&para;</a></h1>
 <p>Keyboard-driven now-playing controls for the Omarchy shell.</p>
+<p><a href="https://iop098321qwe.github.io/omarchy-now-playing/">Documentation</a></p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>omarchy<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>https://github.com/iop098321qwe/omarchy-now-playing<span class="w"> </span>--enable
 </span></code></pre></div>
@@ -473,10 +522,15 @@ For a global shortcut, add this to <code>~/.config/hypr/bindings.lua</code>:</p>
 <li><code>Shift+H</code> / <code>Shift+L</code>: seek backward or forward 15 seconds.</li>
 <li><code>-</code> / <code>+</code>: lower or raise player volume.</li>
 <li><code>s</code> / <code>r</code>: toggle shuffle or cycle repeat mode.</li>
+<li><code>a</code>: toggle the selected Spotify track in Liked Songs.</li>
 <li><code>Tab</code> / <code>Shift+Tab</code>: switch to the next or previous bar panel.</li>
 <li><code>Esc</code> or any unassigned key received by the panel: close the panel.</li>
 </ul>
 <p>The available controls depend on what the selected MPRIS player supports.</p>
+<h2 id="spotify-liked-songs">Spotify Liked Songs<a class="headerlink" href="#spotify-liked-songs" title="Permanent link">&para;</a></h2>
+<p>Follow the <a href="https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/">Spotify setup guide</a> to connect your account.
+Then press <code>a</code> or click the Spotify button to add or remove the selected
+track from Liked Songs. Other playlists are not supported.</p>
 
 
 
@@ -517,13 +571,13 @@ For a global shortcut, add this to <code>~/.config/hypr/bindings.lua</code>:</p>
         
         
           
-          <a href="./AGENTS/" class="md-footer__link md-footer__link--next" aria-label="Next: Contributing">
+          <a href="./spotify-setup/" class="md-footer__link md-footer__link--next" aria-label="Next: Spotify setup">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Contributing
+                Spotify setup
               </div>
             </div>
             <div class="md-footer__button md-icon">

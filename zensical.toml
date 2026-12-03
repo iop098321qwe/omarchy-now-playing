@@ -12,6 +12,7 @@ repo_url = "https://github.com/iop098321qwe/omarchy-now-playing"
 
 nav = [
   { "Get started" = "README.md" },
+  { "Spotify setup" = "spotify-setup.md" },
   { "Contributing" = "AGENTS.md" },
 ]
 

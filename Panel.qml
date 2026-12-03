@@ -162,12 +162,17 @@ Panel {
           event.accepted = false
           const modifiers = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier
             | Qt.AltModifier | Qt.MetaModifier)
+          if (modifiers === Qt.NoModifier && (event.key === Qt.Key_J || event.key === Qt.Key_K)) {
+            if (!event.isAutoRepeat) root.transport(event.key === Qt.Key_J ? "next" : "previous")
+            event.accepted = true
+            return
+          }
           if (modifiers !== Qt.ShiftModifier) return
           switch (event.key) {
             case Qt.Key_H: if (root.canSeek) root.player.seek(-15); break
             case Qt.Key_L: if (root.canSeek) root.player.seek(15); break
-            case Qt.Key_J: if (!event.isAutoRepeat) root.transport("next"); break
-            case Qt.Key_K: if (!event.isAutoRepeat) root.transport("previous"); break
+            case Qt.Key_J: root.cyclePlayer(1); break
+            case Qt.Key_K: root.cyclePlayer(-1); break
             default: return
           }
           event.accepted = true

@@ -16,5 +16,5 @@
   "repeatPlaylist": "Repeat playlist",
   "volume": "Volume: %1%",
   "time": "%1 / %2",
-  "keys": "Space play/pause · h/l seek 5s · Shift+H/L seek 15s\nShift+J/K next/previous track · j/k switch player\n−/+ volume · s shuffle · r repeat · Esc close"
+  "keys": "Space play/pause · h/l seek 5s · Shift+H/L seek 15s\nj/k next/previous track · Shift+J/K switch player\n−/+ volume · s shuffle · r repeat · Esc close"
 }

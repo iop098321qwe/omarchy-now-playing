@@ -4,5 +4,5 @@
 (B) 2026-12-03 make clickable buttons more obvious within the widget with highlighting #fix @fix
 (A) 2026-12-03 add `m` as a keybind to toggle the system mute on and off #feat @feat
 (A) 2026-12-03 allow application volume to increase to 150% just as it does in the Omarchy audio pane opened via SUPER CTRL A #fix @fix
-(A) 2026-12-03 include different icons that change depending on what is playing (or last played), and with an option to hide by right clicking to make it show just the icon #feat @feat
 (B) 2026-12-03 make switching monitors close the widget just as switching workspaces does #fix @fix
+(A) 2026-12-03 make icons more robust by using website favicons from tabs playing media for even more clarity #fix @fix

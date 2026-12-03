@@ -1,0 +1,1 @@
+x 2026-12-03 2026-12-03 add `a` as a keybind to add the current song to Liked when the now playing is Spotify with a notification confirming it was added successfully #feat @feat

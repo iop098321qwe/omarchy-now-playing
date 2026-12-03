@@ -12,6 +12,7 @@ Panel {
   readonly property var media: bar?.shell?.firstPartyServiceFor("omarchy.media") ?? null
   readonly property var players: Mpris.players.values
   property string selectedPlayer: ""
+  property bool hintsVisible: false
   readonly property var player: players.find(p => p.dbusName === selectedPlayer)
     ?? media?.activePlayer ?? players.find(p => p.isPlaying) ?? players[0] ?? null
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
@@ -43,7 +44,10 @@ Panel {
 
   // Keep controls on the same player when pausing changes the shell's
   // automatically selected source. Follow the active source between opens.
-  onOpenedChanged: selectedPlayer = opened ? (player?.dbusName ?? "") : ""
+  onOpenedChanged: {
+    selectedPlayer = opened ? (player?.dbusName ?? "") : ""
+    if (!opened) hintsVisible = false
+  }
 
   function cyclePlayer(delta) {
     if (players.length < 2) return
@@ -162,6 +166,11 @@ Panel {
           event.accepted = false
           const modifiers = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier
             | Qt.AltModifier | Qt.MetaModifier)
+          if (event.text === "?" && (modifiers === Qt.NoModifier || modifiers === Qt.ShiftModifier)) {
+            if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
+            event.accepted = true
+            return
+          }
           if (modifiers === Qt.NoModifier && (event.key === Qt.Key_J || event.key === Qt.Key_K)) {
             if (!event.isAutoRepeat) root.transport(event.key === Qt.Key_J ? "next" : "previous")
             event.accepted = true
@@ -316,6 +325,7 @@ Panel {
 
         Label {
           Layout.fillWidth: true
+          visible: root.hintsVisible
           font.pixelSize: Style.font.caption
           wrapMode: Text.WordWrap
           text: strings.t("keys")

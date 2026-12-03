@@ -10,7 +10,11 @@ Keyboard-driven now-playing controls for the Omarchy shell.
 omarchy plugin add https://github.com/iop098321qwe/omarchy-now-playing --enable
 ```
 
-The widget defaults to the right side of the bar. Click it to open the panel.
+The widget defaults to the right side of the bar. Its icon follows the
+currently playing app and keeps the last playback icon when nothing is
+playing. Left-click to open the panel. Right-click to hide or restore the
+track and artist text; this preference is saved.
+
 For a global shortcut, add this to `~/.config/hypr/bindings.lua`:
 
 ```lua

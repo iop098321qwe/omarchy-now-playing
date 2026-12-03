@@ -26,9 +26,14 @@ Panel {
     Qt.resolvedUrl("spotify_library.py").toString().replace(/^(?:file|qs):\/\//, ""))
   readonly property var recentPlayers: playbackHistory
     .map(name => players.find(p => p.dbusName === name)).filter(p => !!p)
+  readonly property var playingPlayer: recentPlayers.find(p => p.isPlaying)
+    ?? players.find(p => p.isPlaying) ?? null
   readonly property var player: players.find(p => p.dbusName === selectedPlayer)
-    ?? recentPlayers.find(p => p.isPlaying) ?? players.find(p => p.isPlaying)
+    ?? playingPlayer
     ?? recentPlayers[0] ?? media?.activePlayer ?? players[0] ?? null
+  readonly property string playingIcon: playerIcon(playingPlayer)
+  property string lastPlayedIcon: ""
+  readonly property bool iconOnly: settings?.iconOnly === true
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
   readonly property bool spotifySelected: player?.dbusName === "org.mpris.MediaPlayer2.spotify"
@@ -65,6 +70,38 @@ Panel {
 
   implicitHeight: bar?.barSize ?? Style.bar.sizeHorizontal
   implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + barPadding
+
+  function playerIcon(sourcePlayer) {
+    if (!sourcePlayer) return ""
+
+    const desktopId = (sourcePlayer.desktopEntry || "").replace(/\.desktop$/, "")
+    const busId = sourcePlayer.dbusName.split(".")[3] ?? ""
+    const entry = (desktopId && DesktopEntries.byId(desktopId))
+      || DesktopEntries.heuristicLookup(desktopId || busId)
+    if (entry?.icon?.startsWith("/")) {
+      return "file://" + entry.icon.split("/").map(encodeURIComponent).join("/")
+    }
+    const icon = entry?.icon || desktopId || busId
+    return /^[\w.-]+$/.test(icon) ? Quickshell.iconPath(icon, true) : ""
+  }
+
+  onPlayingIconChanged: {
+    if (playingPlayer) lastPlayedIcon = playingIcon
+  }
+  onPlayingPlayerChanged: {
+    if (playingPlayer) lastPlayedIcon = playerIcon(playingPlayer)
+  }
+
+  function toggleIconOnly() {
+    const entry = Object.assign({}, settings, {
+      id: moduleName,
+      iconOnly: !iconOnly
+    })
+    if (typeof bar?.shell?.updateEntryInline !== "function"
+        || bar.shell.updateEntryInline(moduleName, entry)) {
+      settings = entry
+    }
+  }
 
   function rightBarGap() {
     if (bar?.vertical) return null
@@ -387,13 +424,29 @@ Panel {
     id: barRow
     anchors.centerIn: parent
     spacing: Style.space(6)
-    Label {
+    Item {
       id: playbackIcon
-      color: root.barForeground
-      text: root.playing ? "󰏤" : "󰝚"
+      width: Style.space(16)
+      height: width
+      anchors.verticalCenter: parent.verticalCenter
+
+      Image {
+        id: appIcon
+        anchors.fill: parent
+        source: root.playingPlayer ? root.playingIcon : root.lastPlayedIcon
+        fillMode: Image.PreserveAspectFit
+      }
+
+      Label {
+        anchors.centerIn: parent
+        visible: appIcon.status !== Image.Ready
+        color: root.barForeground
+        text: "󰝚"
+      }
     }
     Label {
-      visible: !root.bar?.vertical && text !== "" && width > 0
+      visible: !root.iconOnly && !root.bar?.vertical && text !== "" && width > 0
+      anchors.verticalCenter: parent.verticalCenter
       width: Math.min(implicitWidth, root.barLabelLimit)
       elide: Text.ElideRight
       textFormat: Text.PlainText
@@ -405,7 +458,11 @@ Panel {
   MouseArea {
     anchors.fill: parent
     cursorShape: Qt.PointingHandCursor
-    onClicked: root.toggle()
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    onClicked: mouse => {
+      if (mouse.button === Qt.RightButton) root.toggleIconOnly()
+      else root.toggle()
+    }
   }
 
   KeyboardPanel {

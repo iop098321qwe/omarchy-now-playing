@@ -28,11 +28,19 @@ Panel {
     .map(name => players.find(p => p.dbusName === name)).filter(p => !!p)
   readonly property var playingPlayer: recentPlayers.find(p => p.isPlaying)
     ?? players.find(p => p.isPlaying) ?? null
-  readonly property var player: players.find(p => p.dbusName === selectedPlayer)
-    ?? playingPlayer
+  readonly property var selectedSource: players.find(p => p.dbusName === selectedPlayer)
+  readonly property var player: selectedSource ?? playingPlayer
     ?? recentPlayers[0] ?? media?.activePlayer ?? players[0] ?? null
-  readonly property string playingIcon: playerIcon(playingPlayer)
+  // Resolve the icon from the same source as the bar text and panel controls,
+  // including players that were already paused when the widget started.
+  readonly property var iconPlayer: player
+  readonly property var webAppEntry: webAppForPlayer(iconPlayer)
+  readonly property string sourceIcon: playerIcon(iconPlayer, webAppEntry)
+  readonly property string sourceFavicon: webAppEntry ? "" : siteIcon(iconPlayer)
+  readonly property string sourceArtwork: artworkIcon(iconPlayer)
   property string lastPlayedIcon: ""
+  readonly property string imageScript: decodeURIComponent(
+    Qt.resolvedUrl("media_icon.py").toString().replace(/^(?:file|qs):\/\//, ""))
   readonly property bool iconOnly: settings?.iconOnly === true
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
@@ -71,13 +79,14 @@ Panel {
   implicitHeight: bar?.barSize ?? Style.bar.sizeHorizontal
   implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + barPadding
 
-  function playerIcon(sourcePlayer) {
+  function playerIcon(sourcePlayer, webApp) {
     if (!sourcePlayer) return ""
 
     const desktopId = (sourcePlayer.desktopEntry || "").replace(/\.desktop$/, "")
     const busId = sourcePlayer.dbusName.split(".")[3] ?? ""
-    const entry = (desktopId && DesktopEntries.byId(desktopId))
+    const entry = webApp || (desktopId && DesktopEntries.byId(desktopId))
       || DesktopEntries.heuristicLookup(desktopId || busId)
+      || ((busId === "brave") && DesktopEntries.byId("brave-origin"))
     if (entry?.icon?.startsWith("/")) {
       return "file://" + entry.icon.split("/").map(encodeURIComponent).join("/")
     }
@@ -85,12 +94,142 @@ Panel {
     return /^[\w.-]+$/.test(icon) ? Quickshell.iconPath(icon, true) : ""
   }
 
-  onPlayingIconChanged: {
-    if (playingPlayer) lastPlayedIcon = playingIcon
+  function browserPlayer(sourcePlayer) {
+    const busId = sourcePlayer.dbusName.split(".")[3] ?? ""
+    const desktopId = (sourcePlayer.desktopEntry || "").replace(/\.desktop$/, "")
+    const browser = /^(?:brave(?:-browser|-origin)?|chromium|chrome|google-chrome(?:-stable)?|firefox|librewolf|vivaldi(?:-stable)?|microsoft-edge(?:-stable)?|org\.mozilla\.firefox|com\.brave\.Browser)$/i
+    return browser.test(desktopId || busId)
   }
-  onPlayingPlayerChanged: {
-    if (playingPlayer) lastPlayedIcon = playerIcon(playingPlayer)
+
+  function webAppForPlayer(sourcePlayer) {
+    if (!sourcePlayer || !browserPlayer(sourcePlayer)) return null
+
+    const page = webLocation(sourcePlayer.metadata?.["xesam:url"])
+    const installedApp = page && webAppForLocation(page)
+    if (installedApp) return installedApp
+
+    // Chromium's MPRIS instance suffix identifies the browser process.
+    const instance = /\.instance(\d+)$/.exec(sourcePlayer.dbusName)
+    if (!instance) return null
+    const title = sourcePlayer.trackTitle.trim().toLowerCase()
+
+    const windows = Hyprland.toplevels.values.filter(window =>
+      window.lastIpcObject?.pid === Number(instance[1]))
+    const entries = DesktopEntries.applications.values
+    let match = null
+    for (const window of windows) {
+      const appId = window.wayland?.appId || window.lastIpcObject.class
+      if (!appId) continue
+      const appClass = webAppClass(appId)
+      if (!appClass && !/^[\w-]+-[a-p]{32}-/i.test(appId)) continue
+      const entriesForWindow = entries.filter(entry => entry.icon && entry.startupClass
+        && (entry.startupClass.toLowerCase() === appId.toLowerCase()
+          || (appClass && entry.command[0]?.split("/").pop() === "omarchy-launch-webapp"
+            && webAppClass(entry.startupClass) === appClass)))
+      if (entriesForWindow.length !== 1) continue
+      const entry = entriesForWindow[0]
+
+      // Feed-based web apps can report a clip title while their window
+      // keeps the feed title. Use the app icon if no other window can
+      // own the media session.
+      if (!page && windows.length === 1) return entry
+      if (!title) continue
+      const isXPost = /^(?:www\.)?(?:x|twitter)\.com__/.test(appClass)
+      const matchingWindows = windows.filter(candidate =>
+        matchesMediaTitle(candidate.wayland?.title || candidate.lastIpcObject.title || "",
+          title, entry.name, isXPost))
+      if (matchingWindows.length !== 1 || matchingWindows[0] !== window) continue
+      if (match) return null
+      match = entry
+    }
+    return match
   }
+
+  function webLocation(value) {
+    const text = String(value ?? "")
+    if (!/^https?:\/\//i.test(text)) return null
+    try {
+      const url = new URL(text)
+      if (!url.hostname || url.username || url.password) return null
+      const defaultPort = url.protocol === "https:" ? "443" : "80"
+      return {
+        origin: url.protocol + "//" + url.hostname.toLowerCase()
+          + (url.port && url.port !== defaultPort ? ":" + url.port : ""),
+        path: url.pathname.replace(/\/+$/, "") || "/"
+      }
+    } catch (_) {
+      return null
+    }
+  }
+
+  function webAppForLocation(page) {
+    const sites = []
+    for (const entry of DesktopEntries.applications.values) {
+      if (!entry.icon) continue
+      const command = entry.command
+      const launcher = command[0]?.split("/").pop()
+      const launchUrl = launcher === "omarchy-launch-webapp" ? command[1]
+        : command.find(argument => argument.startsWith("--app="))?.slice(6)
+      const site = webLocation(launchUrl)
+      if (site?.origin === page.origin) sites.push({entry, path: site.path})
+    }
+
+    const matches = sites.filter(site => site.path === "/" || site.path === page.path
+      || page.path.startsWith(site.path + "/"))
+    if (!matches.length) return sites.length === 1 ? sites[0].entry : null
+
+    matches.sort((a, b) => b.path.length - a.path.length)
+    return matches[0].path.length === matches[1]?.path.length ? null : matches[0].entry
+  }
+
+  function webAppClass(appId) {
+    // Omarchy desktop entries use a chrome- prefix even with other browsers.
+    return /^(?:chrome|brave|chromium|vivaldi|msedge)-(.+__.*-[^-]+)$/i
+      .exec(appId.toLowerCase())?.[1] ?? ""
+  }
+
+  function matchesMediaTitle(windowTitle, trackTitle, appName, isXPost) {
+    const title = windowTitle.trim().toLowerCase()
+      .replace(/^\(\d+\)\s+/, "")
+      .replace(/ - (?:brave(?: origin)?|google chrome|chromium|vivaldi|microsoft edge)$/, "")
+    if (title === trackTitle || title === trackTitle + " - " + appName.toLowerCase())
+      return true
+    if (!isXPost) return false
+
+    // X's post title wraps the caption in quotes and can append a t.co link
+    // that is absent from the media title.
+    const post = /^.+ on (?:x|twitter): (?:"(.+)"|“(.+)”) \/ (?:x|twitter)$/.exec(title)
+    if (!post) return false
+    const caption = (post[1] ?? post[2]).trim()
+    return caption === trackTitle
+      || caption.replace(/\s+https:\/\/t\.co\/[a-z0-9]+$/, "") === trackTitle
+  }
+
+  function siteIcon(sourcePlayer) {
+    if (!sourcePlayer || !browserPlayer(sourcePlayer)) return ""
+
+    const page = String(sourcePlayer.metadata?.["xesam:url"] ?? "")
+    const origin = /^https:\/\/([a-z0-9.-]+)(?=\/|\?|#|$)/i.exec(page)
+    return origin ? "https://" + origin[1].toLowerCase() + "/favicon.ico" : ""
+  }
+
+  function artworkIcon(sourcePlayer) {
+    const art = String(sourcePlayer?.trackArtUrl ?? "")
+    if (art.length <= 4096 && /^(?:https:\/\/|file:\/\/\/)/i.test(art))
+      return art
+    if (art.length <= 350000 && /^data:image\/(?:png|jpeg|webp);base64,/i.test(art))
+      return art
+    return ""
+  }
+
+  function rememberPlaybackIcon() {
+    const playbackSource = playingPlayer ?? recentPlayers[0]
+    if (playbackSource && iconPlayer === playbackSource)
+      lastPlayedIcon = playbackIcon.shownSource
+  }
+
+  onPlayingPlayerChanged: Qt.callLater(rememberPlaybackIcon)
+  onIconPlayerChanged: Qt.callLater(rememberPlaybackIcon)
 
   function toggleIconOnly() {
     const entry = Object.assign({}, settings, {
@@ -263,6 +402,48 @@ Panel {
     interval: 3600
   }
 
+  component MediaIcon: Image {
+    id: image
+    required property string candidate
+    readonly property bool remote: /^https:\/\//i.test(candidate)
+    property string downloaded: ""
+    property string attempted: ""
+    readonly property bool ready: status === Image.Ready
+
+    anchors.fill: parent
+    fillMode: Image.PreserveAspectFit
+    sourceSize.width: width * 2
+    sourceSize.height: height * 2
+    source: remote ? downloaded : candidate
+
+    onCandidateChanged: {
+      downloaded = ""
+      attempted = ""
+      if (download.running) download.running = false
+      else Qt.callLater(load)
+    }
+
+    function load() {
+      if (!remote || download.running || attempted === candidate) return
+      attempted = candidate
+      download.request = candidate
+      download.running = true
+    }
+
+    Process {
+      id: download
+      property string request: ""
+      command: ["python3", root.imageScript, request]
+      stdout: StdioCollector {
+        onStreamFinished: {
+          if (download.request === image.candidate && image.attempted)
+            image.downloaded = text.trim()
+        }
+      }
+      onExited: Qt.callLater(image.load)
+    }
+  }
+
   Process {
     id: spotifyClientId
     command: ["python3", root.spotifyScript, "client-id"]
@@ -430,16 +611,43 @@ Panel {
       height: width
       anchors.verticalCenter: parent.verticalCenter
 
-      Image {
+      readonly property string shownSource: favicon.ready ? String(favicon.source)
+        : appIcon.ready ? String(appIcon.source)
+        : artwork.ready ? String(artwork.source) : ""
+      onShownSourceChanged: Qt.callLater(root.rememberPlaybackIcon)
+
+      MediaIcon {
+        id: favicon
+        candidate: root.sourceFavicon
+        visible: !!root.iconPlayer && ready
+      }
+
+      MediaIcon {
         id: appIcon
+        candidate: root.sourceIcon
+        visible: !!root.iconPlayer && !favicon.ready && ready
+      }
+
+      MediaIcon {
+        id: artwork
+        candidate: appIcon.status === Image.Null || appIcon.status === Image.Error
+          ? root.sourceArtwork : ""
+        visible: !!root.iconPlayer && !favicon.ready && !appIcon.ready && ready
+      }
+
+      Image {
+        id: previousIcon
         anchors.fill: parent
-        source: root.playingPlayer ? root.playingIcon : root.lastPlayedIcon
+        source: root.iconPlayer ? "" : root.lastPlayedIcon
         fillMode: Image.PreserveAspectFit
+        sourceSize.width: width * 2
+        sourceSize.height: height * 2
       }
 
       Label {
         anchors.centerIn: parent
-        visible: appIcon.status !== Image.Ready
+        visible: root.iconPlayer ? !playbackIcon.shownSource
+          : previousIcon.status !== Image.Ready
         color: root.barForeground
         text: "󰝚"
       }

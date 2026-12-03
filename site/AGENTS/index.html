@@ -17,7 +17,7 @@
       
       
       
-        <link rel="prev" href="./..">
+        <link rel="prev" href="../spotify-setup/">
       
       
       
@@ -258,6 +258,32 @@
     
   
   Get started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spotify-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Spotify setup
 
     
   </span>
@@ -842,7 +868,7 @@ or release automation.</p>
 <h2 id="repository-overview">Repository Overview<a class="headerlink" href="#repository-overview" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>Panel.qml</code> and <code>manifest.json</code> define the widget at the repository root.</li>
-<li><code>i18n/</code> holds translations; <code>docs/</code> links to the root guides.</li>
+<li><code>i18n/</code> holds translations; <code>docs/</code> holds the guides and site pages.</li>
 <li><code>site/</code> is generated Zensical output.</li>
 </ul>
 <h2 id="tracked-files-overview">Tracked Files Overview<a class="headerlink" href="#tracked-files-overview" title="Permanent link">&para;</a></h2>
@@ -857,12 +883,14 @@ or release automation.</p>
 <li><code>README.md</code>: Installation and shortcut guide.</li>
 <li><code>commitlint.config.cjs</code>: Conventional Commit rules.</li>
 <li><code>docs/AGENTS.md</code> and <code>docs/README.md</code>: Include the root guides.</li>
+<li><code>docs/spotify-setup.md</code>: Spotify authorization and troubleshooting guide.</li>
 <li><code>done.txt</code>: Root completed task list placeholder for bootstrap workflows.</li>
 <li><code>i18n/en.json</code>: English text and shortcut hints.</li>
 <li><code>inbox.txt.tuxedo-lock</code>: Blank Tuxedo inbox lock placeholder.</li>
 <li><code>manifest.json</code>: Omarchy plugin metadata and widget entry point.</li>
 <li><code>package-lock.json</code> and <code>package.json</code>: Locked npm tooling dependencies.</li>
 <li><code>site/</code>: Generated documentation output; individual files omitted.</li>
+<li><code>spotify_library.py</code>: Spotify authorization and library save helper.</li>
 <li><code>todo.txt</code>: Root task list placeholder for bootstrap workflows.</li>
 <li><code>zensical.toml</code>: Documentation site configuration and navigation.</li>
 </ul>
@@ -951,6 +979,8 @@ or release automation.</p>
 <ul>
 <li>An MPRIS player provides metadata and playback controls over the session
   bus. Capabilities vary by player.</li>
+<li>Spotify saves require Python 3, Omarchy's browser launcher for authorization,
+  and Spotify Web API access. The widget displays feedback in its panel.</li>
 </ul>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1021,7 +1051,7 @@ or release automation.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="./.." class="md-footer__link md-footer__link--prev" aria-label="Previous: Get started">
+          <a href="../spotify-setup/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Spotify setup">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1031,7 +1061,7 @@ or release automation.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Get started
+                Spotify setup
               </div>
             </div>
           </a>

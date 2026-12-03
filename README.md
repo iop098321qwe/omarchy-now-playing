@@ -2,6 +2,8 @@
 
 Keyboard-driven now-playing controls for the Omarchy shell.
 
+[Documentation](https://iop098321qwe.github.io/omarchy-now-playing/)
+
 ## Install
 
 ```sh
@@ -25,7 +27,16 @@ o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
 - `Shift+H` / `Shift+L`: seek backward or forward 15 seconds.
 - `-` / `+`: lower or raise player volume.
 - `s` / `r`: toggle shuffle or cycle repeat mode.
+- `a`: toggle the selected Spotify track in Liked Songs.
 - `Tab` / `Shift+Tab`: switch to the next or previous bar panel.
 - `Esc` or any unassigned key received by the panel: close the panel.
 
 The available controls depend on what the selected MPRIS player supports.
+
+## Spotify Liked Songs
+
+Follow the [Spotify setup guide][spotify-setup] to connect your account.
+Then press `a` or click the Spotify button to add or remove the selected
+track from Liked Songs. Other playlists are not supported.
+
+[spotify-setup]: https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/

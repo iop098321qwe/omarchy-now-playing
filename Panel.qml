@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Commons as Commons
@@ -14,10 +16,23 @@ Panel {
   readonly property var players: Mpris.players.values
   property string selectedPlayer: ""
   property bool hintsVisible: false
+  property string spotifyNoticeKey: ""
+  property var spotifyLiked: null
+  property bool spotifyNeedsSetup: false
+  property string spotifySetupFeedback: ""
+  readonly property string spotifyScript: decodeURIComponent(
+    Qt.resolvedUrl("spotify_library.py").toString().replace(/^(?:file|qs):\/\//, ""))
   readonly property var player: players.find(p => p.dbusName === selectedPlayer)
     ?? media?.activePlayer ?? players.find(p => p.isPlaying) ?? players[0] ?? null
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
+  readonly property bool spotifySelected: player?.dbusName === "org.mpris.MediaPlayer2.spotify"
+  readonly property string spotifyTrack: {
+    if (!spotifySelected) return ""
+    const url = String(player?.metadata?.["xesam:url"] ?? "")
+    const match = /^(?:https:\/\/open\.spotify\.com\/track\/|spotify:track:)([a-zA-Z0-9]{22})(?:\?.*)?$/.exec(url)
+    return match ? match[1] : ""
+  }
   readonly property string title: player?.trackTitle.slice(0, 256) ?? ""
   readonly property real length: player?.lengthSupported ? Math.max(0, player.length) : 0
   readonly property bool canSeek: !!player?.canSeek
@@ -58,7 +73,20 @@ Panel {
   // automatically selected source. Follow the active source between opens.
   onOpenedChanged: {
     selectedPlayer = opened ? (player?.dbusName ?? "") : ""
-    if (!opened) hintsVisible = false
+    if (!opened) {
+      hintsVisible = false
+      spotifyNoticeTimer.stop()
+      spotifyNoticeKey = ""
+    } else {
+      spotifyLiked = null
+      Qt.callLater(refreshSpotifyStatus)
+    }
+  }
+
+  onSpotifyTrackChanged: {
+    spotifyLiked = null
+    spotifyNoticeTimer.stop()
+    Qt.callLater(refreshSpotifyStatus)
   }
 
   function cyclePlayer(delta) {
@@ -77,6 +105,183 @@ Panel {
         else if (!playing && player.canPlay) player.play()
         else if (player.canTogglePlaying) player.togglePlaying()
         break
+    }
+  }
+
+  function refreshSpotifyStatus() {
+    if (opened && spotifyTrack && !spotifyLibrary.running && !spotifyAuthorization.running)
+      runSpotifyLibrary("status")
+  }
+
+  function toggleSpotifyTrack() {
+    if (spotifyLibrary.running || spotifyAuthorization.running) return
+    if (!spotifyTrack) {
+      spotifyNotice("spotifyNoTrack")
+      return
+    }
+    runSpotifyLibrary("toggle")
+  }
+
+  function startSpotifySetup() {
+    if (!spotifySetupWindow.visible) {
+      clientId.text = ""
+      spotifySetupFeedback = spotifyAuthorization.running ? "spotifyAuthorizing" : ""
+      spotifySetupWindow.visible = true
+      spotifyClientId.running = true
+      if (spotifyNeedsSetup) openSpotifyHelp()
+    }
+    close()
+    Qt.callLater(function() { clientId.forceActiveFocus() })
+  }
+
+  function openSpotifyHelp() {
+    Quickshell.execDetached(["python3", spotifyScript, "setup"])
+  }
+
+  function authorizeSpotify() {
+    if (!clientId.acceptableInput || spotifyAuthorization.running || spotifyLibrary.running) return
+    spotifySetupFeedback = "spotifyAuthorizing"
+    spotifyAuthorization.command = ["python3", spotifyScript, "authorize", clientId.text]
+    spotifyAuthorization.running = true
+  }
+
+  function runSpotifyLibrary(action) {
+    spotifyLibrary.track = spotifyTrack
+    spotifyLibrary.action = action
+    spotifyLibrary.command = ["python3", spotifyScript, action, spotifyTrack]
+    spotifyLibrary.running = true
+  }
+
+  function spotifyNotice(key) {
+    if (!opened) return
+    spotifyNoticeKey = key
+    spotifyNoticeTimer.restart()
+  }
+
+  Timer {
+    id: spotifyNoticeTimer
+    interval: 3600
+  }
+
+  Process {
+    id: spotifyClientId
+    command: ["python3", root.spotifyScript, "client-id"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const savedId = text.trim()
+        if (spotifySetupWindow.visible && !clientId.text && /^[a-zA-Z0-9]{32}$/.test(savedId))
+          clientId.text = savedId
+      }
+    }
+  }
+
+  Process {
+    id: spotifyAuthorization
+    onExited: function(code, status) {
+      const connected = status === 0 && code === 0
+      root.spotifySetupFeedback = connected ? "" : "spotifySetupFailed"
+      if (connected) {
+        spotifySetupWindow.visible = false
+        root.spotifyNeedsSetup = false
+        Qt.callLater(root.refreshSpotifyStatus)
+      }
+    }
+  }
+
+  Process {
+    id: spotifyLibrary
+    property string track: ""
+    property string action: ""
+
+    onExited: function(code, status) {
+      root.spotifyNeedsSetup = status === 0 && code === 3
+      if (track !== root.spotifyTrack) {
+        Qt.callLater(root.refreshSpotifyStatus)
+        return
+      }
+      const confirmed = status === 0 && (code === 0 || code === 4)
+      root.spotifyLiked = confirmed ? code === 0 : null
+      if (action === "toggle") {
+        if (root.spotifyNeedsSetup && root.opened) {
+          Qt.callLater(root.startSpotifySetup)
+        } else {
+          root.spotifyNotice(confirmed ? (code === 0 ? "spotifySaved" : "spotifyRemoved")
+            : "spotifySaveFailed")
+        }
+      }
+    }
+  }
+
+  FloatingWindow {
+    id: spotifySetupWindow
+    visible: false
+    title: strings.t("spotifySetupButton")
+    color: Commons.Color.popups.background
+    implicitWidth: Style.space(435)
+    implicitHeight: setupForm.implicitHeight + Style.space(32)
+    minimumSize: Qt.size(implicitWidth, implicitHeight)
+
+    BorderSurface {
+      anchors.fill: parent
+      color: Commons.Color.popups.background
+      borderSpec: popup.borderSpec
+
+      ColumnLayout {
+        id: setupForm
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Style.space(16)
+        spacing: Style.space(8)
+
+        Keys.onEscapePressed: spotifySetupWindow.visible = false
+
+        Label {
+          text: strings.t("spotifySetupButton")
+          font.bold: true
+        }
+
+        Label {
+          Layout.fillWidth: true
+          text: strings.t("spotifyClientIdHint")
+          wrapMode: Text.WordWrap
+        }
+
+        TextField {
+          id: clientId
+          Layout.fillWidth: true
+          placeholderText: strings.t("spotifyClientId")
+          validator: RegularExpressionValidator { regularExpression: /^[a-zA-Z0-9]{32}$/ }
+          enabled: !spotifyAuthorization.running
+          onAccepted: root.authorizeSpotify()
+        }
+
+        RowLayout {
+          Control {
+            text: strings.t("spotifyConnect")
+            focusable: true
+            enabled: clientId.acceptableInput && !spotifyAuthorization.running && !spotifyLibrary.running
+            onClicked: root.authorizeSpotify()
+          }
+          Control {
+            text: strings.t("spotifyHelp")
+            focusable: true
+            onClicked: root.openSpotifyHelp()
+          }
+          Control {
+            text: strings.t("spotifyClose")
+            focusable: true
+            onClicked: spotifySetupWindow.visible = false
+          }
+        }
+
+        Label {
+          Layout.fillWidth: true
+          visible: text !== ""
+          text: root.spotifySetupFeedback ? strings.t(root.spotifySetupFeedback) : ""
+          wrapMode: Text.WordWrap
+        }
+      }
     }
   }
 
@@ -194,6 +399,10 @@ Panel {
             else if (!event.isAutoRepeat) root.transport(next ? "next" : "previous")
             return
           }
+          if (shifted && event.key === Qt.Key_S && root.spotifySelected) {
+            if (!event.isAutoRepeat) root.startSpotifySetup()
+            return
+          }
         }
 
         if (modifiers === Qt.NoModifier) {
@@ -211,6 +420,12 @@ Panel {
               return
             case Qt.Key_P: root.transport("previous"); return
             case Qt.Key_N: root.transport("next"); return
+            case Qt.Key_A:
+              if (root.spotifySelected) {
+                if (!event.isAutoRepeat) root.toggleSpotifyTrack()
+                return
+              }
+              break
             case Qt.Key_S: root.toggleShuffle(); return
             case Qt.Key_R: root.cycleRepeat(); return
           }
@@ -328,6 +543,23 @@ Panel {
             onClicked: root.toggleShuffle()
           }
           Control {
+            visible: root.spotifySelected
+            enabled: !!root.spotifyTrack && !spotifyLibrary.running
+            selected: root.spotifyLiked === true
+            text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
+              : selected ? "spotifyLiked" : root.spotifyLiked === false
+              ? "spotifyLike" : "spotifyToggle")
+            onClicked: {
+              if (root.spotifyNeedsSetup) root.startSpotifySetup()
+              else root.toggleSpotifyTrack()
+            }
+          }
+          Control {
+            visible: root.spotifySelected && !root.spotifyNeedsSetup
+            text: strings.t("spotifySetupButton")
+            onClicked: root.startSpotifySetup()
+          }
+          Control {
             visible: root.canRepeat
             text: strings.t(root.player?.loopState === MprisLoopState.Track ? "repeatTrack"
               : root.player?.loopState === MprisLoopState.Playlist ? "repeatPlaylist" : "repeatOff")
@@ -358,7 +590,53 @@ Panel {
           visible: root.hintsVisible
           font.pixelSize: Style.font.caption
           wrapMode: Text.WordWrap
-          text: strings.t("keys")
+          text: root.spotifySelected ? strings.t("keys") + "\n" + strings.t("spotifyKey")
+            : strings.t("keys")
+        }
+      }
+
+      // Reveal a separate surface outside the card without resizing it or
+      // moving keyboard focus. Use the upper edge when the bottom won't fit.
+      Item {
+        id: noticeReveal
+        readonly property real gap: Style.space(6)
+        readonly property real inset: (popup.contentHeight - shortcuts.height) / 2
+        readonly property bool below: popup.cardOrigin.y + popup.drawnHeight
+          + gap + noticeCard.height <= popup.screenH
+        readonly property bool shown: root.opened && spotifyNoticeTimer.running
+        property real reveal: shown ? 1 : 0
+        Behavior on reveal {
+          NumberAnimation {
+            duration: Style.duration(noticeReveal.shown ? 180 : 120)
+            easing.type: Easing.OutCubic
+          }
+        }
+
+        width: shortcuts.width
+        height: (noticeCard.height + gap) * reveal
+        y: below ? popup.drawnHeight - inset : -inset - height
+        visible: height > 0
+        clip: true
+
+        BorderSurface {
+          id: noticeCard
+          width: parent.width
+          height: noticeText.implicitHeight + contentTopInset + contentBottomInset
+          y: noticeReveal.below ? parent.height - height : noticeReveal.gap
+          padding: Style.space(8)
+          radius: Style.cornerRadius
+          color: Commons.Color.popups.background
+          borderSpec: popup.borderSpec
+
+          Label {
+            id: noticeText
+            x: noticeCard.contentLeftInset
+            y: noticeCard.contentTopInset
+            width: noticeCard.width - noticeCard.contentLeftInset - noticeCard.contentRightInset
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: root.spotifyNoticeKey ? strings.t(root.spotifyNoticeKey) : ""
+          }
         }
       }
     }

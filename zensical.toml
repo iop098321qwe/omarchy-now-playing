@@ -1,18 +1,18 @@
 [project]
-site_url = "https://www.example.com/"
+site_url = "https://iop098321qwe.github.io/omarchy-now-playing/"
 site_name = "Omarchy Now Playing"
-# site_description = "Your project description"
+site_description = "Keyboard-driven now-playing controls for the Omarchy shell."
 # site_author = "Your name"
 
 # copyright = "Copyright &copy; 2026 Your name"
 
-# repo_url = "https://github.com/user/repo"
+repo_url = "https://github.com/iop098321qwe/omarchy-now-playing"
 # repo_name = "user/repo"
 # edit_uri = "edit/main/docs/"
 
 nav = [
-  { "Get started" = "index.md" },
-  { "Markdown in 5min" = "markdown.md" },
+  { "Get started" = "README.md" },
+  { "Contributing" = "AGENTS.md" },
 ]
 
 # extra_css = ["stylesheets/extra.css"]

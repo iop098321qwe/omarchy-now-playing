@@ -136,56 +136,74 @@ Panel {
     contentWidth: popup.fittedContentWidth(Style.space(410))
     contentHeight: popup.fittedContentHeight(content.implicitHeight)
 
-    PanelKeyCatcher {
-      id: keyboard
+    Item {
+      id: shortcuts
       anchors.fill: parent
-      onCloseRequested: root.close()
-      onActivateRequested: if (root.canToggle) root.transport("playPause")
-      onMoveRequested: function(dx, dy) {
-        if (dy) root.cyclePlayer(dy)
-        else if (root.canSeek) root.player.seek(dx * 5)
-      }
-      onTabRequested: function(direction) { root.switchPanel(direction) }
-      onTextKey: function(key, modifiers) {
-        if (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
-        switch (key) {
-          case "p": root.transport("previous"); break
-          case "n": root.transport("next"); break
-          case "-": root.adjustVolume(-0.05); break
-          case "=":
-          case "+": root.adjustVolume(0.05); break
-          case "s": root.toggleShuffle(); break
-          case "r": root.cycleRepeat(); break
-        }
-      }
 
-      // Catch shifted keys before the shared handler interprets h/j/k/l.
-      Item {
-        id: shortcuts
-        Keys.onPressed: function(event) {
-          event.accepted = false
-          const modifiers = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier
-            | Qt.AltModifier | Qt.MetaModifier)
-          if (event.text === "?" && (modifiers === Qt.NoModifier || modifiers === Qt.ShiftModifier)) {
-            if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
-            event.accepted = true
+      Keys.onPressed: function(event) {
+        // Consume the initial press even when it dismisses the panel.
+        event.accepted = true
+        const modifiers = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier
+          | Qt.AltModifier | Qt.MetaModifier | Qt.GroupSwitchModifier)
+        const shifted = modifiers === Qt.ShiftModifier
+
+        switch (event.key) {
+          case Qt.Key_Shift:
+          case Qt.Key_Control:
+          case Qt.Key_Alt:
+          case Qt.Key_AltGr:
+          case Qt.Key_Meta:
+          case Qt.Key_Super_L:
+          case Qt.Key_Super_R:
             return
-          }
-          if (modifiers === Qt.NoModifier && (event.key === Qt.Key_J || event.key === Qt.Key_K)) {
-            if (!event.isAutoRepeat) root.transport(event.key === Qt.Key_J ? "next" : "previous")
-            event.accepted = true
-            return
-          }
-          if (modifiers !== Qt.ShiftModifier) return
-          switch (event.key) {
-            case Qt.Key_H: if (root.canSeek) root.player.seek(-15); break
-            case Qt.Key_L: if (root.canSeek) root.player.seek(15); break
-            case Qt.Key_J: root.cyclePlayer(1); break
-            case Qt.Key_K: root.cyclePlayer(-1); break
-            default: return
-          }
-          event.accepted = true
         }
+
+        if (modifiers === Qt.NoModifier || shifted) {
+          if (event.text === "?") {
+            if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
+            return
+          }
+          if (event.text === "-" || event.text === "+" || event.text === "=") {
+            root.adjustVolume(event.text === "-" ? -0.05 : 0.05)
+            return
+          }
+          if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            root.switchPanel(shifted || event.key === Qt.Key_Backtab ? -1 : 1)
+            return
+          }
+          if (event.key === Qt.Key_H || event.key === Qt.Key_L) {
+            const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
+            if (root.canSeek) root.player.seek(direction * (shifted ? 15 : 5))
+            return
+          }
+          if (event.key === Qt.Key_J || event.key === Qt.Key_K) {
+            const next = event.key === Qt.Key_J
+            if (shifted) root.cyclePlayer(next ? 1 : -1)
+            else if (!event.isAutoRepeat) root.transport(next ? "next" : "previous")
+            return
+          }
+        }
+
+        if (modifiers === Qt.NoModifier) {
+          switch (Util.readingKey(event, false)) {
+            case Qt.Key_Left: if (root.canSeek) root.player.seek(-5); return
+            case Qt.Key_Right: if (root.canSeek) root.player.seek(5); return
+          }
+          switch (event.key) {
+            case Qt.Key_Down: root.cyclePlayer(1); return
+            case Qt.Key_Up: root.cyclePlayer(-1); return
+            case Qt.Key_Space:
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+              if (root.canToggle && !event.isAutoRepeat) root.transport("playPause")
+              return
+            case Qt.Key_P: root.transport("previous"); return
+            case Qt.Key_N: root.transport("next"); return
+            case Qt.Key_S: root.toggleShuffle(); return
+            case Qt.Key_R: root.cycleRepeat(); return
+          }
+        }
+        root.close()
       }
 
       ColumnLayout {

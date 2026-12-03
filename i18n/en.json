@@ -16,5 +16,14 @@
   "repeatPlaylist": "Repeat playlist",
   "volume": "Volume: %1%",
   "time": "%1 / %2",
-  "keys": "Space play/pause · h/l seek 5s · Shift+H/L seek 15s\nj/k next/previous track · Shift+J/K switch player\n−/+ volume · s shuffle · r repeat · ? hide hints · Esc close"
+  "keys": "Space play/pause · h/l seek 5s · Shift+H/L seek 15s\nj/k next/previous track · Shift+J/K switch player\n−/+ volume · s shuffle · r repeat · ? hide hints · Esc close",
+  "spotifyKey": "a toggle Spotify like",
+  "spotifyLike": "Like",
+  "spotifyLiked": "Liked",
+  "spotifyToggle": "Toggle like",
+  "spotifySaved": "Liked",
+  "spotifyRemoved": "Removed",
+  "spotifySetup": "Authorize Spotify (see README).",
+  "spotifyNoTrack": "No Spotify track.",
+  "spotifySaveFailed": "Spotify update failed."
 }

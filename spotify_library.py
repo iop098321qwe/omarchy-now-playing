@@ -1,0 +1,154 @@
+"""Authorize Spotify and check or toggle a track in the user's library."""
+
+import argparse
+import base64
+import fcntl
+import hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import tempfile
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+
+REDIRECT = "http://127.0.0.1:8765/callback"
+ACCOUNTS = "https://accounts.spotify.com"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+TOKEN = CONFIG / "omarchy" / "now-playing-spotify" / "authorization.json"
+
+
+def token_request(**parameters):
+    request = Request(f"{ACCOUNTS}/api/token", data=urlencode(parameters).encode())
+    with urlopen(request, timeout=10) as response:
+        return json.loads(response.read(65536))
+
+
+def store_authorization(client_id, refresh_token):
+    with tempfile.NamedTemporaryFile(dir=TOKEN.parent, mode="w", delete=False) as file:
+        temporary = Path(file.name)
+        try:
+            json.dump({"client_id": client_id, "refresh_token": refresh_token}, file)
+            file.close()
+            temporary.replace(TOKEN)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def authorize(client_id):
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+    state = secrets.token_urlsafe(32)
+    result = {}
+
+    class Callback(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def do_GET(self):
+            path = urlsplit(self.path)
+            fields = parse_qs(path.query)
+            if path.path != "/callback" or fields.get("state") != [state]:
+                self.send_error(400)
+                return
+            result.update(fields)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"Return to the terminal to check authorization.")
+
+    query = urlencode({
+        "client_id": client_id,
+        "response_type": "code",
+        "redirect_uri": REDIRECT,
+        "scope": "user-library-read user-library-modify",
+        "state": state,
+        "code_challenge_method": "S256",
+        "code_challenge": challenge.rstrip(b"=").decode(),
+    })
+    with HTTPServer(("127.0.0.1", 8765), Callback) as server:
+        server.timeout = 1
+        url = f"{ACCOUNTS}/authorize?{query}"
+        print(f"Authorize in your browser:\n{url}", flush=True)
+        subprocess.Popen(["xdg-open", url])
+        deadline = time.monotonic() + 180
+        while not result and time.monotonic() < deadline:
+            server.handle_request()
+
+    if "code" not in result:
+        raise ValueError("Spotify authorization was denied or timed out.")
+    tokens = token_request(
+        grant_type="authorization_code", code=result["code"][0],
+        redirect_uri=REDIRECT, client_id=client_id, code_verifier=verifier,
+    )
+    store_authorization(client_id, tokens["refresh_token"])
+    print("Spotify authorization saved.")
+
+
+def library_status(track, toggle):
+    credentials = json.loads(TOKEN.read_text())
+    client_id = credentials["client_id"]
+    refresh = credentials["refresh_token"]
+    tokens = token_request(
+        grant_type="refresh_token", refresh_token=refresh, client_id=client_id,
+    )
+    if tokens.get("refresh_token", refresh) != refresh:
+        store_authorization(client_id, tokens["refresh_token"])
+    query = urlencode({"uris": f"spotify:track:{track}"})
+    library = "https://api.spotify.com/v1/me/library"
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    request = Request(f"{library}/contains?{query}", headers=headers)
+    with urlopen(request, timeout=10) as response:
+        result = json.loads(response.read(256))
+    if not isinstance(result, list) or len(result) != 1 or type(result[0]) is not bool:
+        raise ValueError("Invalid Spotify library status.")
+    liked = result[0]
+    if not toggle:
+        return liked
+
+    request = Request(
+        f"{library}?{query}", data=b"", method="DELETE" if liked else "PUT",
+        headers=headers,
+    )
+    with urlopen(request, timeout=10) as response:
+        if response.status != 200:
+            raise ValueError("Spotify did not confirm the library change.")
+    return not liked
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("authorize", "status", "toggle"))
+    parser.add_argument("id")
+    args = parser.parse_args()
+    length = 32 if args.action == "authorize" else 22
+    if not re.fullmatch(rf"[A-Za-z0-9]{{{length}}}", args.id):
+        parser.error("Invalid Spotify ID.")
+    if args.action != "authorize" and not TOKEN.is_file():
+        return 3
+
+    try:
+        TOKEN.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (TOKEN.parent / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if args.action == "authorize":
+                authorize(args.id)
+            else:
+                return 0 if library_status(args.id, args.action == "toggle") else 4
+    except HTTPError as error:
+        print(f"Spotify request failed (HTTP {error.code}).")
+        return 3 if args.action != "authorize" and error.code in (401, 403) else 1
+    except (OSError, URLError, ValueError, KeyError) as error:
+        print(f"Spotify operation failed ({type(error).__name__}).")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

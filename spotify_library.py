@@ -20,8 +20,14 @@ from urllib.request import Request, urlopen
 
 REDIRECT = "http://127.0.0.1:8765/callback"
 ACCOUNTS = "https://accounts.spotify.com"
+SETUP_DOCS = "https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/"
+DASHBOARD = "https://developer.spotify.com/dashboard"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 TOKEN = CONFIG / "omarchy" / "now-playing-spotify" / "authorization.json"
+
+
+class AuthorizationRequired(Exception):
+    """The saved Spotify grant needs to be renewed."""
 
 
 def token_request(**parameters):
@@ -39,6 +45,10 @@ def store_authorization(client_id, refresh_token):
             temporary.replace(TOKEN)
         finally:
             temporary.unlink(missing_ok=True)
+
+
+def open_browser(*urls):
+    subprocess.run(["omarchy", "launch", "browser", *urls], check=True, timeout=15)
 
 
 def authorize(client_id):
@@ -61,7 +71,7 @@ def authorize(client_id):
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b"Return to the terminal to check authorization.")
+            self.wfile.write(b"Return to Now Playing to check authorization.")
 
     query = urlencode({
         "client_id": client_id,
@@ -76,7 +86,7 @@ def authorize(client_id):
         server.timeout = 1
         url = f"{ACCOUNTS}/authorize?{query}"
         print(f"Authorize in your browser:\n{url}", flush=True)
-        subprocess.Popen(["xdg-open", url])
+        open_browser(url)
         deadline = time.monotonic() + 180
         while not result and time.monotonic() < deadline:
             server.handle_request()
@@ -95,9 +105,14 @@ def library_status(track, toggle):
     credentials = json.loads(TOKEN.read_text())
     client_id = credentials["client_id"]
     refresh = credentials["refresh_token"]
-    tokens = token_request(
-        grant_type="refresh_token", refresh_token=refresh, client_id=client_id,
-    )
+    try:
+        tokens = token_request(
+            grant_type="refresh_token", refresh_token=refresh, client_id=client_id,
+        )
+    except HTTPError as error:
+        if error.code == 400 and json.loads(error.read(4096)).get("error") == "invalid_grant":
+            raise AuthorizationRequired from error
+        raise
     if tokens.get("refresh_token", refresh) != refresh:
         store_authorization(client_id, tokens["refresh_token"])
     query = urlencode({"uris": f"spotify:track:{track}"})
@@ -124,16 +139,30 @@ def library_status(track, toggle):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("authorize", "status", "toggle"))
-    parser.add_argument("id")
+    parser.add_argument("action", choices=("authorize", "setup", "client-id", "status", "toggle"))
+    parser.add_argument("id", nargs="?")
     args = parser.parse_args()
+    if args.action in ("setup", "client-id"):
+        if args.id is not None:
+            parser.error("Setup does not take a Spotify ID.")
+    elif not args.id:
+        parser.error("A Spotify ID is required.")
     length = 32 if args.action == "authorize" else 22
-    if not re.fullmatch(rf"[A-Za-z0-9]{{{length}}}", args.id):
+    if args.id and not re.fullmatch(rf"[A-Za-z0-9]{{{length}}}", args.id):
         parser.error("Invalid Spotify ID.")
-    if args.action != "authorize" and not TOKEN.is_file():
+    if args.action in ("status", "toggle") and not TOKEN.is_file():
         return 3
 
     try:
+        if args.action == "setup":
+            open_browser(SETUP_DOCS, DASHBOARD)
+            return 0
+        if args.action == "client-id":
+            if TOKEN.is_file():
+                client_id = json.loads(TOKEN.read_text()).get("client_id", "")
+                if isinstance(client_id, str) and re.fullmatch(r"[A-Za-z0-9]{32}", client_id):
+                    print(client_id)
+            return 0
         TOKEN.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with (TOKEN.parent / "lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -141,10 +170,12 @@ def main():
                 authorize(args.id)
             else:
                 return 0 if library_status(args.id, args.action == "toggle") else 4
+    except AuthorizationRequired:
+        return 3
     except HTTPError as error:
         print(f"Spotify request failed (HTTP {error.code}).")
-        return 3 if args.action != "authorize" and error.code in (401, 403) else 1
-    except (OSError, URLError, ValueError, KeyError) as error:
+        return 3 if args.action in ("status", "toggle") and error.code in (401, 403) else 1
+    except (OSError, URLError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(f"Spotify operation failed ({type(error).__name__}).")
         return 1
     return 0

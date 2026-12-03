@@ -1,1 +1,2 @@
 x 2026-12-03 2026-12-03 add `a` as a keybind to add the current song to Liked when the now playing is Spotify with a notification confirming it was added successfully #feat @feat
+x 2026-12-03 2026-12-03 fix the widget not showing the last playing item when reopening. When I pause spotify, it seems to open showing my YouTube instead, so it is annoying to resume listening to my music. #fix @fix

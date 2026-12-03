@@ -26,7 +26,8 @@ or release automation.
 - Run `git status --short --branch` before editing to confirm repo
   state.
 - Run `git diff --stat` before committing to review the change scope.
-- Run `omarchy plugin validate .` from the repository root.
+- Run `omarchy plugin validate .` from a clean checkout without local
+  dependencies. The validator rejects symlinks, including npm bin links.
 
 ## Environment
 
@@ -52,7 +53,7 @@ or release automation.
 - `Panel.qml`: Bar widget, keyboard panel, and playback controls.
 - `README.md`: Installation and shortcut guide.
 - `commitlint.config.cjs`: Conventional Commit rules.
-- `docs/AGENTS.md` and `docs/README.md`: Links to the root guides.
+- `docs/AGENTS.md` and `docs/README.md`: Include the root guides.
 - `done.txt`: Root completed task list placeholder for bootstrap workflows.
 - `i18n/en.json`: English text and shortcut hints.
 - `inbox.txt.tuxedo-lock`: Blank Tuxedo inbox lock placeholder.

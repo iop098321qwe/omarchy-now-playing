@@ -39,6 +39,15 @@ Panel {
     return match ? match[1] : ""
   }
   readonly property string title: player?.trackTitle.slice(0, 256) ?? ""
+  readonly property string artist: player?.trackArtist.slice(0, 256) ?? ""
+  readonly property real barPadding: Style.space(16)
+  readonly property real barLabelLimit: {
+    const gap = rightBarGap()
+    if (gap === null) return Style.space(145)
+    const budget = Math.floor(gap * 0.75)
+    return Math.max(0,
+      budget - barPadding - playbackIcon.width - barRow.spacing)
+  }
   readonly property real length: player?.lengthSupported ? Math.max(0, player.length) : 0
   readonly property bool canSeek: !!player?.canSeek
   readonly property bool canToggle: !!player && (player.canTogglePlaying
@@ -55,7 +64,35 @@ Panel {
   }
 
   implicitHeight: bar?.barSize ?? Style.bar.sizeHorizontal
-  implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + Style.space(16)
+  implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + barPadding
+
+  function rightBarGap() {
+    if (bar?.vertical) return null
+
+    // The public bar API has no section geometry. Use the slots on this
+    // surface when available; other placements keep the compact limit.
+    let slot = parent
+    while (slot && (slot.activeItem !== root || !slot.region)) slot = slot.parent
+    if (slot?.region !== "right") return null
+    const right = slot.parent
+    const surface = right?.parent
+    if (right?.region !== "right" || !surface) return null
+
+    const center = surface.children.find(item => item.drawn !== undefined)
+    if (!center) return null
+    // On notched displays Omarchy puts the groups directly beside each other.
+    if (!center.drawn) return 0
+    const sections = center.children.find(item => item.boxStart !== undefined)
+    const end = sections?.children.find(item => item.region === "centerEnd")
+    if (!end) return null
+
+    // Measure from the fixed right edge and ignore our own slot's width.
+    let rightStart = surface.width - right.anchors.rightMargin
+    for (const item of right.children) {
+      if (item !== slot && item.visible) rightStart -= item.implicitWidth
+    }
+    return rightStart - (center.x + sections.x + end.x + end.width)
+  }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -351,15 +388,17 @@ Panel {
     anchors.centerIn: parent
     spacing: Style.space(6)
     Label {
+      id: playbackIcon
       color: root.barForeground
       text: root.playing ? "󰏤" : "󰝚"
     }
     Label {
-      visible: !root.bar?.vertical && text !== ""
-      width: Math.min(implicitWidth, Style.space(145))
+      visible: !root.bar?.vertical && text !== "" && width > 0
+      width: Math.min(implicitWidth, root.barLabelLimit)
       elide: Text.ElideRight
+      textFormat: Text.PlainText
       color: root.barForeground
-      text: root.title
+      text: [root.title, root.artist].filter(value => value).join(" — ")
     }
   }
 
@@ -476,7 +515,7 @@ Panel {
           Layout.fillWidth: true
           visible: text !== ""
           elide: Text.ElideRight
-          text: root.player?.trackArtist.slice(0, 256) ?? ""
+          text: root.artist
         }
 
         Label {

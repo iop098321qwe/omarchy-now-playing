@@ -16,9 +16,9 @@ or release automation.
 
 ## Formatting Rules
 
-- Keep lines at 80 characters or fewer when practical.
-- Allow longer lines only for URLs, code blocks, hashes, or commands
-  that cannot be wrapped cleanly.
+- Limit lines to 80 characters.
+- Allow exceptions for URLs, code blocks, tables, hashes, and unbreakable
+  commands. Call out exceptions inline.
 
 ## Quick Start
 
@@ -26,37 +26,46 @@ or release automation.
 - Run `git status --short --branch` before editing to confirm repo
   state.
 - Run `git diff --stat` before committing to review the change scope.
-- Verification needed: add authoritative setup, run, or build
-  commands when this repository defines them.
+- Run `omarchy plugin validate .` from the repository root.
 
 ## Environment
 
 - Git is required for day-to-day work in this repository.
-- Verification needed: document runtime versions, package managers,
-  and env vars when they exist.
+- The widget runs in Omarchy's Quickshell session; it needs no build step.
+- npm installs Commitlint and Husky. Python installs Zensical.
+- Verification needed: minimum supported Omarchy and Quickshell versions.
 
 ## Repository Overview
 
-- Root files hold the initial project overview, license, and repo
-  policies.
-- Verification needed: add top-level directories here when the repo
-  grows.
+- `Panel.qml` and `manifest.json` define the widget at the repository root.
+- `i18n/` holds translations; `docs/` links to the root guides.
+- `site/` is generated Zensical output.
 
 ## Tracked Files Overview
 
+- `.github/workflows/docs.yml`: Build and deploy documentation to Pages.
+- `.gitignore`: Ignore local tooling dependencies.
+- `.husky/commit-msg`: Validate commit messages.
+- `.versionrc.cjs`: Release-note sections and release effects.
 - `AGENTS.md`: AI coding agent instructions for this repository.
-- `done.txt`: Root completed task list placeholder for bootstrap workflows.
-- `inbox.txt.tuxedo-lock`: Blank Tuxedo inbox lock file created alongside todo.txt.
 - `LICENSE`: Project license text.
-- `README.md`: Primary repository overview and setup notes.
+- `Panel.qml`: Bar widget, keyboard panel, and playback controls.
+- `README.md`: Installation and shortcut guide.
+- `commitlint.config.cjs`: Conventional Commit rules.
+- `docs/AGENTS.md` and `docs/README.md`: Links to the root guides.
+- `done.txt`: Root completed task list placeholder for bootstrap workflows.
+- `i18n/en.json`: English text and shortcut hints.
+- `inbox.txt.tuxedo-lock`: Blank Tuxedo inbox lock placeholder.
+- `manifest.json`: Omarchy plugin metadata and widget entry point.
+- `package-lock.json` and `package.json`: Locked npm tooling dependencies.
+- `site/`: Generated documentation output; individual files omitted.
 - `todo.txt`: Root task list placeholder for bootstrap workflows.
+- `zensical.toml`: Documentation site configuration and navigation.
 
 ## Architecture
 
-- This repository starts from a minimal scaffold and may not define
-  subsystems yet.
-- Verification needed: describe components, boundaries, and data flow
-  after they are introduced.
+- Omarchy loads `Panel.qml` from the manifest. The panel reads track
+  metadata and controls playback through Quickshell's MPRIS integration.
 
 ## Commands
 
@@ -64,22 +73,23 @@ or release automation.
   state.
 - `git diff --stat`: review the size and spread of pending changes.
 - `git log --oneline --decorate -5`: inspect recent commit history.
-- Verification needed: document authoritative build, run, lint, and
-  task commands when the repository defines them.
+- `omarchy plugin validate .`: validate the plugin manifest.
+- `.venv/bin/zensical build --clean`: regenerate the documentation.
 
 ## Testing
 
-- Verification needed: add test commands and expectations when tests
-  exist.
-- Do not claim coverage, test gates, or suites that are not verified.
+- Validate the manifest and exercise keyboard controls in a running Omarchy
+  session. No automated plugin test suite is configured.
 
 ## Linting and Formatting
 
-- Verification needed: add formatter and linter commands after they
-  are introduced.
+- Run `npm ci` to install the Commitlint tooling and Husky commit hook.
 - Keep changes minimal and consistent with the existing code style.
 
 ## CI and Release
+
+- The documentation workflow builds and deploys on pushes to `main` or
+  `master` when GitHub Pages is configured for GitHub Actions.
 
 - Use Conventional Commits for every authored commit, including
   documentation: `type(scope): subject`. Omit the scope when it
@@ -132,12 +142,12 @@ or release automation.
 
 ## Dependencies and Services
 
-- Verification needed: document external services, databases, queues,
-  or storage when they are added.
-- Avoid assuming any third-party service exists until the repo proves
-  it.
+- An MPRIS player provides metadata and playback controls over the session
+  bus. Capabilities vary by player.
 
 ## Troubleshooting
+
+- If plugin edits do not hot-reload, run `omarchy-shell shell rescanPlugins`.
 
 - If repo behavior is unclear, inspect tracked files and git history
   before making assumptions.

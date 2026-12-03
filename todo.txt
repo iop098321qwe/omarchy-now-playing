@@ -1,0 +1,5 @@
+(A) 2026-12-03 add `o` as a keybind to focus the playing application on its current workspace or special scratchpad location #feat @feat
+(A) 2026-12-03 add `a` as a keybind to add the current song to Liked when the now playing is Spotify #feat @feat
+(B) 2026-12-03 add `shift+a` keybind (`A`) to select profile playlists to add the current song to if Spotify is focused in the now playing. If this is not possible, please tell me. #feat @feat
+(A) 2026-12-03 make the help keybinds that are shown with '?' much more human readable and user friendly #fix @fix
+(B) 2026-12-03 make clickable buttons more obvious within the widget with highlighting fix @fix

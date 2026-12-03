@@ -15,6 +15,12 @@ currently playing app and keeps the last playback icon when nothing is
 playing. Left-click to open the panel. Right-click to hide or restore the
 track and artist text; this preference is saved.
 
+Installed web apps can supply their site icon through their desktop
+entry. For a browser that reports an HTTPS page URL, the widget tries
+the site's `/favicon.ico`. If there is no usable app icon, the widget
+tries the player's artwork before showing the generic playback symbol.
+Remote images use Python 3 and curl. No browser extension is required.
+
 For a global shortcut, add this to `~/.config/hypr/bindings.lua`:
 
 ```lua

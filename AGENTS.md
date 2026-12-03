@@ -59,6 +59,7 @@ or release automation.
 - `i18n/en.json`: English text and shortcut hints.
 - `inbox.txt.tuxedo-lock`: Blank Tuxedo inbox lock placeholder.
 - `manifest.json`: Omarchy plugin metadata and widget entry point.
+- `media_icon.py`: Bounded HTTPS favicon and playback artwork downloads.
 - `package-lock.json` and `package.json`: Locked npm tooling dependencies.
 - `site/`: Generated documentation output; individual files omitted.
 - `spotify_library.py`: Spotify authorization and library save helper.
@@ -149,6 +150,7 @@ or release automation.
   bus. Capabilities vary by player.
 - Spotify saves require Python 3, Omarchy's browser launcher for authorization,
   and Spotify Web API access. The widget displays feedback in its panel.
+- Remote playback icons require Python 3 and curl.
 
 ## Troubleshooting
 

@@ -36,12 +36,14 @@ o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
 - `h` / `l`: seek backward or forward 5 seconds.
 - `Shift+H` / `Shift+L`: seek backward or forward 15 seconds.
 - `-` / `+`: lower or raise player volume.
+- `m` or the panel's Mute/Unmute button: toggle system output mute.
 - `s` / `r`: toggle shuffle or cycle repeat mode.
 - `a`: toggle the selected Spotify track in Liked Songs.
 - `Tab` / `Shift+Tab`: switch to the next or previous bar panel.
 - `Esc` or any unassigned key received by the panel: close the panel.
 
-The available controls depend on what the selected MPRIS player supports.
+Playback controls depend on what the selected MPRIS player supports.
+System mute works even when no player is open.
 
 ## Spotify Liked Songs
 

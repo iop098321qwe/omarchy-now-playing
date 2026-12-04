@@ -75,6 +75,7 @@ Panel {
   readonly property var playbackStreams: player
     ? Pipewire.nodes.values.filter(isPlaybackStream) : []
   readonly property var playerStreams: streamsForPlayer(player, playbackStreams)
+  readonly property var systemOutput: Pipewire.defaultAudioSink
   readonly property bool canVolume: playerStreams.length > 0
     || (!!player?.volumeSupported && !!player?.canControl)
   readonly property int volumeLimit: playerStreams.length > 0 ? 150 : 100
@@ -623,6 +624,14 @@ Panel {
   }
 
   PwObjectTracker { objects: root.playbackStreams }
+  PwObjectTracker {
+    objects: root.opened && root.systemOutput ? [root.systemOutput] : []
+  }
+
+  function toggleSystemMute() {
+    const audio = systemOutput?.audio
+    if (audio) audio.muted = !audio.muted
+  }
 
   function adjustVolume(step) {
     if (!canVolume) return
@@ -883,6 +892,9 @@ Panel {
               return
             case Qt.Key_P: root.transport("previous"); return
             case Qt.Key_N: root.transport("next"); return
+            case Qt.Key_M:
+              if (!event.isAutoRepeat) root.toggleSystemMute()
+              return
             case Qt.Key_A:
               if (root.spotifySelected) {
                 if (!event.isAutoRepeat) root.toggleSpotifyTrack()
@@ -1069,14 +1081,15 @@ Panel {
         Flow {
           Layout.fillWidth: true
           spacing: Style.space(5)
-          visible: !!root.player
 
           Control {
+            visible: !!root.player
             text: strings.t("previous")
             enabled: !!root.player?.canGoPrevious
             onClicked: root.transport("previous")
           }
           Control {
+            visible: !!root.player
             text: strings.t(root.playing ? "pause" : "play")
             width: Math.max(implicitWidth, alternatePlaybackLabel.implicitWidth)
             enabled: root.canToggle
@@ -1087,27 +1100,44 @@ Panel {
             visible: false
             text: strings.t(root.playing ? "play" : "pause")
           }
-          Control {
-            text: strings.t("next")
-            enabled: !!root.player?.canGoNext
-            onClicked: root.transport("next")
-          }
           Row {
             spacing: Style.space(5)
-            opacity: root.canVolume ? 1 : 0
-            enabled: root.canVolume
 
             Control {
-              text: "−"
-              enabled: root.volumePercent > 0
-              onClicked: root.adjustVolume(-5)
+              visible: !!root.player
+              text: strings.t("next")
+              enabled: !!root.player?.canGoNext
+              onClicked: root.transport("next")
             }
             Control {
-              text: "+"
-              enabled: root.volumePercent < root.volumeLimit
-              onClicked: root.adjustVolume(5)
+              enabled: !!root.systemOutput?.audio
+              selected: root.systemOutput?.audio?.muted ?? false
+              text: strings.t(selected ? "systemUnmute" : "systemMute")
+              onClicked: root.toggleSystemMute()
+            }
+            Row {
+              spacing: Style.space(5)
+              visible: root.canVolume
+
+              Control {
+                text: "−"
+                enabled: root.volumePercent > 0
+                onClicked: root.adjustVolume(-5)
+              }
+              Control {
+                text: "+"
+                enabled: root.volumePercent < root.volumeLimit
+                onClicked: root.adjustVolume(5)
+              }
             }
           }
+        }
+
+        Control {
+          enabled: !!root.systemOutput?.audio
+          selected: root.systemOutput?.audio?.muted ?? false
+          text: strings.t(selected ? "systemUnmute" : "systemMute")
+          onClicked: root.toggleSystemMute()
         }
 
         Label {

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QtControls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -895,6 +896,34 @@ Panel {
         const modifiers = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier
           | Qt.AltModifier | Qt.MetaModifier | Qt.GroupSwitchModifier)
         const shifted = modifiers === Qt.ShiftModifier
+        const toggleHelp = event.text === "?"
+          && (modifiers === Qt.NoModifier || shifted)
+        const dismissHelp = (event.key === Qt.Key_Escape || event.key === Qt.Key_Q)
+          && modifiers === Qt.NoModifier
+
+        if (root.hintsVisible) {
+          if (toggleHelp || dismissHelp) {
+            if (!event.isAutoRepeat) root.hintsVisible = false
+          } else if (modifiers === Qt.NoModifier
+              && (event.key === Qt.Key_J || event.key === Qt.Key_K)) {
+            const step = Style.space(32) * (event.key === Qt.Key_J ? 1 : -1)
+            helpViewport.cancelFlick()
+            helpViewport.contentY = Math.max(0, Math.min(
+              helpViewport.contentY + step,
+              helpViewport.contentHeight - helpViewport.height))
+          }
+          return
+        }
+
+        if (toggleHelp) {
+          if (!event.isAutoRepeat) {
+            helpViewport.contentY = 0
+            root.hintsVisible = true
+          }
+          return
+        }
+        // A held dismiss key must not also close the underlying widget.
+        if (dismissHelp && event.isAutoRepeat) return
 
         switch (event.key) {
           case Qt.Key_Shift:
@@ -917,10 +946,6 @@ Panel {
         }
 
         if (modifiers === Qt.NoModifier || shifted) {
-          if (event.text === "?") {
-            if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
-            return
-          }
           if (event.text === "-" || event.text === "+" || event.text === "=") {
             root.adjustVolume(event.text === "-" ? -5 : 5)
             return
@@ -1315,14 +1340,169 @@ Panel {
             onClicked: root.cycleRepeat()
           }
         }
+      }
 
-        Label {
-          Layout.fillWidth: true
-          visible: root.hintsVisible
-          font.pixelSize: Style.font.caption
-          wrapMode: Text.WordWrap
-          text: root.spotifySelected ? strings.t("keys") + "\n" + strings.t("spotifyKey")
-            : strings.t("keys")
+      Rectangle {
+        parent: card.parent
+        x: card.x
+        y: card.y
+        width: card.width
+        height: card.height
+        clip: true
+        z: 1
+        visible: root.hintsVisible
+        color: "#80000000"
+        LayoutMirroring.enabled: Commons.I18n.rightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.AllButtons
+          onWheel: wheel => { wheel.accepted = true }
+        }
+
+        Rectangle {
+          anchors.centerIn: parent
+          width: Math.min(Style.space(520),
+            Math.max(0, parent.width - Style.space(24)))
+          height: Math.min(Style.space(560),
+            Math.max(0, parent.height - Style.space(24)))
+          radius: Style.cornerRadius
+          color: Commons.Color.popups.background
+          border.color: Qt.alpha(root.foreground, 0.25)
+
+          ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Style.spacing.popupPadding
+            spacing: Style.space(10)
+
+            Label {
+              Layout.fillWidth: true
+              font.pixelSize: Style.font.subtitle
+              font.bold: true
+              wrapMode: Text.Wrap
+              text: strings.t("help.title")
+            }
+
+            Label {
+              Layout.fillWidth: true
+              wrapMode: Text.Wrap
+              text: strings.t("help.popupControls")
+            }
+
+            Flickable {
+              id: helpViewport
+              Layout.fillWidth: true
+              Layout.fillHeight: true
+              clip: true
+              contentWidth: width
+              contentHeight: shortcutGuide.implicitHeight
+              flickableDirection: Flickable.VerticalFlick
+              boundsBehavior: Flickable.StopAtBounds
+              QtControls.ScrollBar.vertical: QtControls.ScrollBar {
+                policy: QtControls.ScrollBar.AsNeeded
+                focusPolicy: Qt.NoFocus
+              }
+
+              ColumnLayout {
+                id: shortcutGuide
+                width: Math.max(0, helpViewport.width - Style.space(16))
+                spacing: Style.space(12)
+
+                Repeater {
+                  model: [
+                    ["help.playback", [
+                      ["help.playPause", "Space / Enter"],
+                      ["help.nextTrack", "J / N"],
+                      ["help.previousTrack", "K / P"],
+                      ["help.back", Commons.I18n.rightToLeft ? "L / →" : "H / ←", 5],
+                      ["help.forward", Commons.I18n.rightToLeft ? "H / ←" : "L / →", 5],
+                      ["help.back", Commons.I18n.rightToLeft ? "Shift+L" : "Shift+H", 15],
+                      ["help.forward", Commons.I18n.rightToLeft ? "Shift+H" : "Shift+L", 15],
+                      ["help.back", Commons.I18n.rightToLeft ? "Alt+L" : "Alt+H", 60],
+                      ["help.forward", Commons.I18n.rightToLeft ? "Alt+H" : "Alt+L", 60],
+                      ["help.shuffle", "S"],
+                      ["help.repeat", "R"]
+                    ]],
+                    ["help.volume", [
+                      ["help.lowerVolume", "−"],
+                      ["help.raiseVolume", "+ / ="],
+                      ["help.mute", "M"]
+                    ]],
+                    ["help.navigation", [
+                      ["help.nextPlayer", "Shift+J / ↓"],
+                      ["help.previousPlayer", "Shift+K / ↑"],
+                      ["help.focusApp", "O"],
+                      ["help.nextPanel", "Tab"],
+                      ["help.previousPanel", "Shift+Tab"],
+                      ["help.close", "Esc"]
+                    ]],
+                    ["help.spotify", [
+                      ["help.spotifyLike", "A"],
+                      ["help.spotifySetup", "Shift+S"]
+                    ]]
+                  ]
+
+                  delegate: ColumnLayout {
+                    id: helpSection
+                    required property var modelData
+                    Layout.fillWidth: true
+                    visible: modelData[0] !== "help.spotify" || root.spotifySelected
+                    spacing: Style.space(4)
+
+                    Label {
+                      Layout.fillWidth: true
+                      font.bold: true
+                      wrapMode: Text.Wrap
+                      text: strings.t(helpSection.modelData[0])
+                    }
+
+                    Repeater {
+                      model: helpSection.modelData[1]
+
+                      delegate: Item {
+                        id: shortcutRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(actionLabel.height, keycap.height)
+
+                        Label {
+                          id: actionLabel
+                          anchors.left: parent.left
+                          width: Math.max(0, parent.width - keycap.width - Style.space(12))
+                          wrapMode: Text.Wrap
+                          text: shortcutRow.modelData.length === 3
+                            ? strings.t(shortcutRow.modelData[0]).arg(
+                              Commons.I18n.formatNumber(shortcutRow.modelData[2]))
+                            : strings.t(shortcutRow.modelData[0])
+                        }
+
+                        Rectangle {
+                          id: keycap
+                          anchors.right: parent.right
+                          width: Math.min(keyLabel.implicitWidth + Style.space(12),
+                            parent.width * 0.45)
+                          height: keyLabel.height + Style.space(4)
+                          radius: Style.space(4)
+                          color: Qt.alpha(root.foreground, 0.10)
+
+                          Label {
+                            id: keyLabel
+                            anchors.centerIn: parent
+                            width: Math.max(0, parent.width - Style.space(8))
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
+                            font.bold: true
+                            text: shortcutRow.modelData[1]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
 

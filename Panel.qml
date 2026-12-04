@@ -38,6 +38,7 @@ Panel {
     p => p.dbusName === media?.activePlayer?.dbusName)
   readonly property var player: selectedSource ?? playingPlayer
     ?? recentPlayers[0] ?? activeSource ?? players[0] ?? null
+  readonly property string playerWindowAddress: opened ? findPlayerWindowAddress(player) : ""
   // Resolve the icon from the same source as the bar text and panel controls,
   // including players that were already paused when the widget started.
   readonly property var iconPlayer: player
@@ -222,9 +223,8 @@ Panel {
       || caption.replace(/\s+https:\/\/t\.co\/[a-z0-9]+$/, "") === trackTitle
   }
 
-  function focusPlayerApp() {
-    const source = player
-    if (!source) return
+  function findPlayerWindowAddress(source) {
+    if (!source) return ""
 
     const windows = Hyprland.toplevels.values.filter(window => {
       const client = window.lastIpcObject
@@ -263,10 +263,15 @@ Panel {
       candidates = candidates.filter(window => matchesMediaTitle(
         window.title || window.lastIpcObject.title || "", title, appName, isXPost))
     }
-    if (candidates.length !== 1) return
+    if (candidates.length !== 1) return ""
 
     const address = String(candidates[0].address).replace(/^0x/i, "")
-    if (!/^[0-9a-f]+$/i.test(address)) return
+    return /^[0-9a-f]+$/i.test(address) ? address : ""
+  }
+
+  function focusPlayerApp() {
+    const address = playerWindowAddress
+    if (!address) return
     root.close()
     // Hyprland brings the window's workspace into view, including scratchpads.
     Qt.callLater(function() {
@@ -1038,6 +1043,11 @@ Panel {
             text: root.player?.identity.slice(0, 128) ?? ""
           }
           Control {
+            enabled: !!root.playerWindowAddress
+            text: strings.t("openApp")
+            onClicked: root.focusPlayerApp()
+          }
+          Control {
             visible: root.players.length > 1
             text: strings.t("previousPlayer")
             onClicked: root.cyclePlayer(-1)
@@ -1186,13 +1196,6 @@ Panel {
               }
             }
           }
-        }
-
-        Control {
-          enabled: !!root.systemOutput?.audio
-          selected: root.systemOutput?.audio?.muted ?? false
-          text: strings.t(selected ? "systemUnmute" : "systemMute")
-          onClicked: root.toggleSystemMute()
         }
 
         Label {

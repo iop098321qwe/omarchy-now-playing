@@ -15,7 +15,10 @@ Panel {
   moduleName: "grymm.now-playing"
 
   readonly property var media: bar?.shell?.firstPartyServiceFor("omarchy.media") ?? null
-  readonly property var players: Mpris.players.values
+  // Brave can keep its MPRIS service after the last media tab closes.
+  readonly property var players: Mpris.players.values.filter(p =>
+    !/^org\.mpris\.MediaPlayer2\.brave(?:\.|$)/.test(p.dbusName)
+    || p.playbackState !== MprisPlaybackState.Stopped || p.canPlay)
   property string selectedPlayer: ""
   property var playingNames: []
   property var playbackHistory: []
@@ -31,8 +34,10 @@ Panel {
   readonly property var playingPlayer: recentPlayers.find(p => p.isPlaying)
     ?? players.find(p => p.isPlaying) ?? null
   readonly property var selectedSource: players.find(p => p.dbusName === selectedPlayer)
+  readonly property var activeSource: players.find(
+    p => p.dbusName === media?.activePlayer?.dbusName)
   readonly property var player: selectedSource ?? playingPlayer
-    ?? recentPlayers[0] ?? media?.activePlayer ?? players[0] ?? null
+    ?? recentPlayers[0] ?? activeSource ?? players[0] ?? null
   // Resolve the icon from the same source as the bar text and panel controls,
   // including players that were already paused when the widget started.
   readonly property var iconPlayer: player

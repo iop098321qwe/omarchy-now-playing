@@ -15,6 +15,8 @@ Panel {
   readonly property var media: bar?.shell?.firstPartyServiceFor("omarchy.media") ?? null
   readonly property var players: Mpris.players.values
   property string selectedPlayer: ""
+  property var playingNames: []
+  property var playbackHistory: []
   property bool hintsVisible: false
   property string spotifyNoticeKey: ""
   property var spotifyLiked: null
@@ -22,8 +24,24 @@ Panel {
   property string spotifySetupFeedback: ""
   readonly property string spotifyScript: decodeURIComponent(
     Qt.resolvedUrl("spotify_library.py").toString().replace(/^(?:file|qs):\/\//, ""))
-  readonly property var player: players.find(p => p.dbusName === selectedPlayer)
-    ?? media?.activePlayer ?? players.find(p => p.isPlaying) ?? players[0] ?? null
+  readonly property var recentPlayers: playbackHistory
+    .map(name => players.find(p => p.dbusName === name)).filter(p => !!p)
+  readonly property var playingPlayer: recentPlayers.find(p => p.isPlaying)
+    ?? players.find(p => p.isPlaying) ?? null
+  readonly property var selectedSource: players.find(p => p.dbusName === selectedPlayer)
+  readonly property var player: selectedSource ?? playingPlayer
+    ?? recentPlayers[0] ?? media?.activePlayer ?? players[0] ?? null
+  // Resolve the icon from the same source as the bar text and panel controls,
+  // including players that were already paused when the widget started.
+  readonly property var iconPlayer: player
+  readonly property var webAppEntry: webAppForPlayer(iconPlayer)
+  readonly property string sourceIcon: playerIcon(iconPlayer, webAppEntry)
+  readonly property string sourceFavicon: webAppEntry ? "" : siteIcon(iconPlayer)
+  readonly property string sourceArtwork: artworkIcon(iconPlayer)
+  property string lastPlayedIcon: ""
+  readonly property string imageScript: decodeURIComponent(
+    Qt.resolvedUrl("media_icon.py").toString().replace(/^(?:file|qs):\/\//, ""))
+  readonly property bool iconOnly: settings?.iconOnly === true
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
   readonly property bool spotifySelected: player?.dbusName === "org.mpris.MediaPlayer2.spotify"
@@ -34,6 +52,15 @@ Panel {
     return match ? match[1] : ""
   }
   readonly property string title: player?.trackTitle.slice(0, 256) ?? ""
+  readonly property string artist: player?.trackArtist.slice(0, 256) ?? ""
+  readonly property real barPadding: Style.space(16)
+  readonly property real barLabelLimit: {
+    const gap = rightBarGap()
+    if (gap === null) return Style.space(145)
+    const budget = Math.floor(gap * 0.75)
+    return Math.max(0,
+      budget - barPadding - playbackIcon.width - barRow.spacing)
+  }
   readonly property real length: player?.lengthSupported ? Math.max(0, player.length) : 0
   readonly property bool canSeek: !!player?.canSeek
   readonly property bool canToggle: !!player && (player.canTogglePlaying
@@ -50,7 +77,198 @@ Panel {
   }
 
   implicitHeight: bar?.barSize ?? Style.bar.sizeHorizontal
-  implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + Style.space(16)
+  implicitWidth: bar?.vertical ? implicitHeight : barRow.implicitWidth + barPadding
+
+  function playerIcon(sourcePlayer, webApp) {
+    if (!sourcePlayer) return ""
+
+    const desktopId = (sourcePlayer.desktopEntry || "").replace(/\.desktop$/, "")
+    const busId = sourcePlayer.dbusName.split(".")[3] ?? ""
+    const entry = webApp || (desktopId && DesktopEntries.byId(desktopId))
+      || DesktopEntries.heuristicLookup(desktopId || busId)
+      || ((busId === "brave") && DesktopEntries.byId("brave-origin"))
+    if (entry?.icon?.startsWith("/")) {
+      return "file://" + entry.icon.split("/").map(encodeURIComponent).join("/")
+    }
+    const icon = entry?.icon || desktopId || busId
+    return /^[\w.-]+$/.test(icon) ? Quickshell.iconPath(icon, true) : ""
+  }
+
+  function browserPlayer(sourcePlayer) {
+    const busId = sourcePlayer.dbusName.split(".")[3] ?? ""
+    const desktopId = (sourcePlayer.desktopEntry || "").replace(/\.desktop$/, "")
+    const browser = /^(?:brave(?:-browser|-origin)?|chromium|chrome|google-chrome(?:-stable)?|firefox|librewolf|vivaldi(?:-stable)?|microsoft-edge(?:-stable)?|org\.mozilla\.firefox|com\.brave\.Browser)$/i
+    return browser.test(desktopId || busId)
+  }
+
+  function webAppForPlayer(sourcePlayer) {
+    if (!sourcePlayer || !browserPlayer(sourcePlayer)) return null
+
+    const page = webLocation(sourcePlayer.metadata?.["xesam:url"])
+    const installedApp = page && webAppForLocation(page)
+    if (installedApp) return installedApp
+
+    // Chromium's MPRIS instance suffix identifies the browser process.
+    const instance = /\.instance(\d+)$/.exec(sourcePlayer.dbusName)
+    if (!instance) return null
+    const title = sourcePlayer.trackTitle.trim().toLowerCase()
+
+    const windows = Hyprland.toplevels.values.filter(window =>
+      window.lastIpcObject?.pid === Number(instance[1]))
+    const entries = DesktopEntries.applications.values
+    let match = null
+    for (const window of windows) {
+      const appId = window.wayland?.appId || window.lastIpcObject.class
+      if (!appId) continue
+      const appClass = webAppClass(appId)
+      if (!appClass && !/^[\w-]+-[a-p]{32}-/i.test(appId)) continue
+      const entriesForWindow = entries.filter(entry => entry.icon && entry.startupClass
+        && (entry.startupClass.toLowerCase() === appId.toLowerCase()
+          || (appClass && entry.command[0]?.split("/").pop() === "omarchy-launch-webapp"
+            && webAppClass(entry.startupClass) === appClass)))
+      if (entriesForWindow.length !== 1) continue
+      const entry = entriesForWindow[0]
+
+      // Feed-based web apps can report a clip title while their window
+      // keeps the feed title. Use the app icon if no other window can
+      // own the media session.
+      if (!page && windows.length === 1) return entry
+      if (!title) continue
+      const isXPost = /^(?:www\.)?(?:x|twitter)\.com__/.test(appClass)
+      const matchingWindows = windows.filter(candidate =>
+        matchesMediaTitle(candidate.wayland?.title || candidate.lastIpcObject.title || "",
+          title, entry.name, isXPost))
+      if (matchingWindows.length !== 1 || matchingWindows[0] !== window) continue
+      if (match) return null
+      match = entry
+    }
+    return match
+  }
+
+  function webLocation(value) {
+    const text = String(value ?? "")
+    if (!/^https?:\/\//i.test(text)) return null
+    try {
+      const url = new URL(text)
+      if (!url.hostname || url.username || url.password) return null
+      const defaultPort = url.protocol === "https:" ? "443" : "80"
+      return {
+        origin: url.protocol + "//" + url.hostname.toLowerCase()
+          + (url.port && url.port !== defaultPort ? ":" + url.port : ""),
+        path: url.pathname.replace(/\/+$/, "") || "/"
+      }
+    } catch (_) {
+      return null
+    }
+  }
+
+  function webAppForLocation(page) {
+    const sites = []
+    for (const entry of DesktopEntries.applications.values) {
+      if (!entry.icon) continue
+      const command = entry.command
+      const launcher = command[0]?.split("/").pop()
+      const launchUrl = launcher === "omarchy-launch-webapp" ? command[1]
+        : command.find(argument => argument.startsWith("--app="))?.slice(6)
+      const site = webLocation(launchUrl)
+      if (site?.origin === page.origin) sites.push({entry, path: site.path})
+    }
+
+    const matches = sites.filter(site => site.path === "/" || site.path === page.path
+      || page.path.startsWith(site.path + "/"))
+    if (!matches.length) return sites.length === 1 ? sites[0].entry : null
+
+    matches.sort((a, b) => b.path.length - a.path.length)
+    return matches[0].path.length === matches[1]?.path.length ? null : matches[0].entry
+  }
+
+  function webAppClass(appId) {
+    // Omarchy desktop entries use a chrome- prefix even with other browsers.
+    return /^(?:chrome|brave|chromium|vivaldi|msedge)-(.+__.*-[^-]+)$/i
+      .exec(appId.toLowerCase())?.[1] ?? ""
+  }
+
+  function matchesMediaTitle(windowTitle, trackTitle, appName, isXPost) {
+    const title = windowTitle.trim().toLowerCase()
+      .replace(/^\(\d+\)\s+/, "")
+      .replace(/ - (?:brave(?: origin)?|google chrome|chromium|vivaldi|microsoft edge)$/, "")
+    if (title === trackTitle || title === trackTitle + " - " + appName.toLowerCase())
+      return true
+    if (!isXPost) return false
+
+    // X's post title wraps the caption in quotes and can append a t.co link
+    // that is absent from the media title.
+    const post = /^.+ on (?:x|twitter): (?:"(.+)"|“(.+)”) \/ (?:x|twitter)$/.exec(title)
+    if (!post) return false
+    const caption = (post[1] ?? post[2]).trim()
+    return caption === trackTitle
+      || caption.replace(/\s+https:\/\/t\.co\/[a-z0-9]+$/, "") === trackTitle
+  }
+
+  function siteIcon(sourcePlayer) {
+    if (!sourcePlayer || !browserPlayer(sourcePlayer)) return ""
+
+    const page = String(sourcePlayer.metadata?.["xesam:url"] ?? "")
+    const origin = /^https:\/\/([a-z0-9.-]+)(?=\/|\?|#|$)/i.exec(page)
+    return origin ? "https://" + origin[1].toLowerCase() + "/favicon.ico" : ""
+  }
+
+  function artworkIcon(sourcePlayer) {
+    const art = String(sourcePlayer?.trackArtUrl ?? "")
+    if (art.length <= 4096 && /^(?:https:\/\/|file:\/\/\/)/i.test(art))
+      return art
+    if (art.length <= 350000 && /^data:image\/(?:png|jpeg|webp);base64,/i.test(art))
+      return art
+    return ""
+  }
+
+  function rememberPlaybackIcon() {
+    const playbackSource = playingPlayer ?? recentPlayers[0]
+    if (playbackSource && iconPlayer === playbackSource)
+      lastPlayedIcon = playbackIcon.shownSource
+  }
+
+  onPlayingPlayerChanged: Qt.callLater(rememberPlaybackIcon)
+  onIconPlayerChanged: Qt.callLater(rememberPlaybackIcon)
+
+  function toggleIconOnly() {
+    const entry = Object.assign({}, settings, {
+      id: moduleName,
+      iconOnly: !iconOnly
+    })
+    if (typeof bar?.shell?.updateEntryInline !== "function"
+        || bar.shell.updateEntryInline(moduleName, entry)) {
+      settings = entry
+    }
+  }
+
+  function rightBarGap() {
+    if (bar?.vertical) return null
+
+    // The public bar API has no section geometry. Use the slots on this
+    // surface when available; other placements keep the compact limit.
+    let slot = parent
+    while (slot && (slot.activeItem !== root || !slot.region)) slot = slot.parent
+    if (slot?.region !== "right") return null
+    const right = slot.parent
+    const surface = right?.parent
+    if (right?.region !== "right" || !surface) return null
+
+    const center = surface.children.find(item => item.drawn !== undefined)
+    if (!center) return null
+    // On notched displays Omarchy puts the groups directly beside each other.
+    if (!center.drawn) return 0
+    const sections = center.children.find(item => item.boxStart !== undefined)
+    const end = sections?.children.find(item => item.region === "centerEnd")
+    if (!end) return null
+
+    // Measure from the fixed right edge and ignore our own slot's width.
+    let rightStart = surface.width - right.anchors.rightMargin
+    for (const item of right.children) {
+      if (item !== slot && item.visible) rightStart -= item.implicitWidth
+    }
+    return rightStart - (center.x + sections.x + end.x + end.width)
+  }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -65,19 +283,40 @@ Panel {
     }
   }
 
+  // Track playback even while the panel is closed.
+  Instantiator {
+    model: root.players
+    delegate: Connections {
+      required property var modelData
+      target: modelData
+      function onIsPlayingChanged() { root.updatePlaybackHistory() }
+    }
+  }
+
+  function updatePlaybackHistory() {
+    const names = players.map(p => p.dbusName)
+    const nowPlaying = players.filter(p => p.isPlaying).map(p => p.dbusName)
+    const started = nowPlaying.filter(name => !playingNames.includes(name))
+    playbackHistory = started.concat(playbackHistory.filter(
+      name => names.includes(name) && !started.includes(name)))
+    playingNames = nowPlaying
+  }
+
+  Component.onCompleted: updatePlaybackHistory()
   onPlayersChanged: {
+    updatePlaybackHistory()
     if (!players.some(p => p.dbusName === selectedPlayer)) selectedPlayer = ""
   }
 
-  // Keep controls on the same player when pausing changes the shell's
-  // automatically selected source. Follow the active source between opens.
+  // Keep controls on the selected player until the panel closes.
   onOpenedChanged: {
-    selectedPlayer = opened ? (player?.dbusName ?? "") : ""
     if (!opened) {
+      selectedPlayer = ""
       hintsVisible = false
       spotifyNoticeTimer.stop()
       spotifyNoticeKey = ""
     } else {
+      selectedPlayer = player?.dbusName ?? ""
       spotifyLiked = null
       Qt.callLater(refreshSpotifyStatus)
     }
@@ -161,6 +400,48 @@ Panel {
   Timer {
     id: spotifyNoticeTimer
     interval: 3600
+  }
+
+  component MediaIcon: Image {
+    id: image
+    required property string candidate
+    readonly property bool remote: /^https:\/\//i.test(candidate)
+    property string downloaded: ""
+    property string attempted: ""
+    readonly property bool ready: status === Image.Ready
+
+    anchors.fill: parent
+    fillMode: Image.PreserveAspectFit
+    sourceSize.width: width * 2
+    sourceSize.height: height * 2
+    source: remote ? downloaded : candidate
+
+    onCandidateChanged: {
+      downloaded = ""
+      attempted = ""
+      if (download.running) download.running = false
+      else Qt.callLater(load)
+    }
+
+    function load() {
+      if (!remote || download.running || attempted === candidate) return
+      attempted = candidate
+      download.request = candidate
+      download.running = true
+    }
+
+    Process {
+      id: download
+      property string request: ""
+      command: ["python3", root.imageScript, request]
+      stdout: StdioCollector {
+        onStreamFinished: {
+          if (download.request === image.candidate && image.attempted)
+            image.downloaded = text.trim()
+        }
+      }
+      onExited: Qt.callLater(image.load)
+    }
   }
 
   Process {
@@ -324,23 +605,72 @@ Panel {
     id: barRow
     anchors.centerIn: parent
     spacing: Style.space(6)
-    Label {
-      color: root.barForeground
-      text: root.playing ? "󰏤" : "󰝚"
+    Item {
+      id: playbackIcon
+      width: Style.space(16)
+      height: width
+      anchors.verticalCenter: parent.verticalCenter
+
+      readonly property string shownSource: favicon.ready ? String(favicon.source)
+        : appIcon.ready ? String(appIcon.source)
+        : artwork.ready ? String(artwork.source) : ""
+      onShownSourceChanged: Qt.callLater(root.rememberPlaybackIcon)
+
+      MediaIcon {
+        id: favicon
+        candidate: root.sourceFavicon
+        visible: !!root.iconPlayer && ready
+      }
+
+      MediaIcon {
+        id: appIcon
+        candidate: root.sourceIcon
+        visible: !!root.iconPlayer && !favicon.ready && ready
+      }
+
+      MediaIcon {
+        id: artwork
+        candidate: appIcon.status === Image.Null || appIcon.status === Image.Error
+          ? root.sourceArtwork : ""
+        visible: !!root.iconPlayer && !favicon.ready && !appIcon.ready && ready
+      }
+
+      Image {
+        id: previousIcon
+        anchors.fill: parent
+        source: root.iconPlayer ? "" : root.lastPlayedIcon
+        fillMode: Image.PreserveAspectFit
+        sourceSize.width: width * 2
+        sourceSize.height: height * 2
+      }
+
+      Label {
+        anchors.centerIn: parent
+        visible: root.iconPlayer ? !playbackIcon.shownSource
+          : previousIcon.status !== Image.Ready
+        color: root.barForeground
+        text: "󰝚"
+      }
     }
     Label {
-      visible: !root.bar?.vertical && text !== ""
-      width: Math.min(implicitWidth, Style.space(145))
+      visible: !root.iconOnly && !root.bar?.vertical && text !== "" && width > 0
+      anchors.verticalCenter: parent.verticalCenter
+      width: Math.min(implicitWidth, root.barLabelLimit)
       elide: Text.ElideRight
+      textFormat: Text.PlainText
       color: root.barForeground
-      text: root.title
+      text: [root.title, root.artist].filter(value => value).join(" — ")
     }
   }
 
   MouseArea {
     anchors.fill: parent
     cursorShape: Qt.PointingHandCursor
-    onClicked: root.toggle()
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    onClicked: mouse => {
+      if (mouse.button === Qt.RightButton) root.toggleIconOnly()
+      else root.toggle()
+    }
   }
 
   KeyboardPanel {
@@ -450,7 +780,7 @@ Panel {
           Layout.fillWidth: true
           visible: text !== ""
           elide: Text.ElideRight
-          text: root.player?.trackArtist.slice(0, 256) ?? ""
+          text: root.artist
         }
 
         Label {

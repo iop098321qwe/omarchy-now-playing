@@ -7,3 +7,4 @@ x 2026-12-03 2026-12-03 make the widget maintain a stable size/location when ope
 x 2026-12-03 2026-12-03 allow application volume to increase to 150% just as it does in the Omarchy audio pane opened via SUPER CTRL A #fix @fix
 x 2026-12-03 2026-12-03 fix brave appearing in media sources when a media source closes if possible #fix @fix
 x 2026-12-03 2026-12-03 add `m` as a keybind to toggle the system mute on and off #feat @feat
+x 2026-12-04 2026-12-03 add `o` as a keybind to focus the playing application on its current workspace or special scratchpad location #feat @feat

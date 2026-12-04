@@ -913,21 +913,24 @@ Panel {
           font.pixelSize: Style.font.subtitle
           font.bold: true
           elide: Text.ElideRight
+          textFormat: Text.PlainText
           text: root.title || strings.t(root.player ? "untitled" : "empty")
         }
 
         Label {
           Layout.fillWidth: true
-          visible: text !== ""
+          visible: !!root.player
           elide: Text.ElideRight
-          text: root.artist
+          textFormat: Text.PlainText
+          text: root.artist || " "
         }
 
         Label {
           Layout.fillWidth: true
-          visible: text !== ""
+          visible: !!root.player
           elide: Text.ElideRight
-          text: root.player?.trackAlbum.slice(0, 256) ?? ""
+          textFormat: Text.PlainText
+          text: root.player?.trackAlbum.slice(0, 256) || " "
         }
 
         RowLayout {
@@ -983,7 +986,9 @@ Panel {
         Rectangle {
           Layout.fillWidth: true
           implicitHeight: Style.space(8)
-          visible: root.length > 0 && !!root.player?.positionSupported
+          visible: !!root.player
+          opacity: root.length > 0 && root.player?.positionSupported ? 1 : 0
+          enabled: opacity > 0
           radius: height / 2
           color: Qt.alpha(root.foreground, 0.2)
 
@@ -1003,7 +1008,8 @@ Panel {
         }
 
         Label {
-          visible: !!root.player?.positionSupported
+          visible: !!root.player
+          opacity: root.player?.positionSupported ? 1 : 0
           text: root.length > 0 ? strings.t("time").arg(root.time(root.position)).arg(root.time(root.length))
             : root.time(root.position)
         }
@@ -1020,14 +1026,51 @@ Panel {
           }
           Control {
             text: strings.t(root.playing ? "pause" : "play")
+            width: Math.max(implicitWidth, alternatePlaybackLabel.implicitWidth)
             enabled: root.canToggle
             onClicked: root.transport("playPause")
+          }
+          Control {
+            id: alternatePlaybackLabel
+            visible: false
+            text: strings.t(root.playing ? "play" : "pause")
           }
           Control {
             text: strings.t("next")
             enabled: !!root.player?.canGoNext
             onClicked: root.transport("next")
           }
+          Row {
+            spacing: Style.space(5)
+            opacity: root.canVolume ? 1 : 0
+            enabled: root.canVolume
+
+            Control {
+              text: "−"
+              enabled: root.volumePercent > 0
+              onClicked: root.adjustVolume(-5)
+            }
+            Control {
+              text: "+"
+              enabled: root.volumePercent < root.volumeLimit
+              onClicked: root.adjustVolume(5)
+            }
+          }
+        }
+
+        Label {
+          visible: !!root.player
+          opacity: root.canVolume ? 1 : 0
+          text: strings.t("volume")
+            .arg(Commons.I18n.formatNumber(root.volumePercent))
+        }
+
+        // Optional actions can wrap without shifting the shared controls.
+        Flow {
+          Layout.fillWidth: true
+          spacing: Style.space(5)
+          visible: root.canShuffle || root.canRepeat || root.spotifySelected
+
           Control {
             visible: root.canShuffle
             text: strings.t(root.player?.shuffle ? "shuffleOn" : "shuffleOff")
@@ -1056,24 +1099,6 @@ Panel {
               : root.player?.loopState === MprisLoopState.Playlist ? "repeatPlaylist" : "repeatOff")
             onClicked: root.cycleRepeat()
           }
-          Control {
-            visible: root.canVolume
-            text: "−"
-            enabled: root.volumePercent > 0
-            onClicked: root.adjustVolume(-5)
-          }
-          Control {
-            visible: root.canVolume
-            text: "+"
-            enabled: root.volumePercent < root.volumeLimit
-            onClicked: root.adjustVolume(5)
-          }
-        }
-
-        Label {
-          visible: root.canVolume
-          text: root.canVolume ? strings.t("volume")
-            .arg(Commons.I18n.formatNumber(root.volumePercent)) : ""
         }
 
         Label {

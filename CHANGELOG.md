@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.2](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.1...v0.0.2) (2026-12-04)
+
+### Features
+
+* show player icons and add an icon-only bar mode ([36ab9db](https://github.com/iop098321qwe/omarchy-now-playing/commit/36ab9dbeaf8bad1a90c85f4f65b2a8edc0b522f5))
+
+### Bug Fixes
+
+* **bar:** clarify the source of media playback ([cba9371](https://github.com/iop098321qwe/omarchy-now-playing/commit/cba93718dd5d38af905a67fd651a300cf2451bbb))
+* show more artist and track text in the collapsed bar ([9c450f3](https://github.com/iop098321qwe/omarchy-now-playing/commit/9c450f3d40fc6bc3024b11a7881b7728947a7e0c))
+* **widget:** show active or last-played media on reopen ([c26884e](https://github.com/iop098321qwe/omarchy-now-playing/commit/c26884e1aaf577cb585bf1050825c5a16b4a3f9c))
+
+### Documentation
+
+* explain how Now Playing chooses playback icons ([72ecc3a](https://github.com/iop098321qwe/omarchy-now-playing/commit/72ecc3a0d2079b4b6a774850d09934de617188f4))
+* explain player icons and the icon-only bar shortcut ([692a1d9](https://github.com/iop098321qwe/omarchy-now-playing/commit/692a1d9431ec188ecf0b71512a227176635aa007))
+
 ## 0.0.1 (2026-12-03)
 
 ### Features

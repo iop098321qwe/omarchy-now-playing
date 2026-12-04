@@ -26,8 +26,9 @@ or release automation.
 - Run `git status --short --branch` before editing to confirm repo
   state.
 - Run `git diff --stat` before committing to review the change scope.
-- Run `omarchy plugin validate .` from a clean checkout without local
-  dependencies. The validator rejects symlinks, including npm bin links.
+- Run `omarchy plugin validate <staging-directory>` on a staged copy of
+  the plugin. The validator rejects symlinks, including the tracked links
+  in `docs/` and local npm bin links.
 
 ## Environment
 
@@ -70,6 +71,8 @@ or release automation.
 
 - Omarchy loads `Panel.qml` from the manifest. The panel reads track
   metadata and controls playback through Quickshell's MPRIS integration.
+- Application volume uses matching PipeWire playback streams when
+  available and falls back to MPRIS volume otherwise.
 
 ## Commands
 
@@ -77,7 +80,7 @@ or release automation.
   state.
 - `git diff --stat`: review the size and spread of pending changes.
 - `git log --oneline --decorate -5`: inspect recent commit history.
-- `omarchy plugin validate .`: validate the plugin manifest.
+- `omarchy plugin validate <staging-directory>`: validate the staged plugin.
 - `.venv/bin/zensical build --clean`: regenerate the documentation.
 
 ## Testing

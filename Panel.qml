@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
@@ -14,7 +15,10 @@ Panel {
   moduleName: "grymm.now-playing"
 
   readonly property var media: bar?.shell?.firstPartyServiceFor("omarchy.media") ?? null
-  readonly property var players: Mpris.players.values
+  // Brave can keep its MPRIS service after the last media tab closes.
+  readonly property var players: Mpris.players.values.filter(p =>
+    !/^org\.mpris\.MediaPlayer2\.brave(?:\.|$)/.test(p.dbusName)
+    || p.playbackState !== MprisPlaybackState.Stopped || p.canPlay)
   property string selectedPlayer: ""
   property var playingNames: []
   property var playbackHistory: []
@@ -30,8 +34,10 @@ Panel {
   readonly property var playingPlayer: recentPlayers.find(p => p.isPlaying)
     ?? players.find(p => p.isPlaying) ?? null
   readonly property var selectedSource: players.find(p => p.dbusName === selectedPlayer)
+  readonly property var activeSource: players.find(
+    p => p.dbusName === media?.activePlayer?.dbusName)
   readonly property var player: selectedSource ?? playingPlayer
-    ?? recentPlayers[0] ?? media?.activePlayer ?? players[0] ?? null
+    ?? recentPlayers[0] ?? activeSource ?? players[0] ?? null
   // Resolve the icon from the same source as the bar text and panel controls,
   // including players that were already paused when the widget started.
   readonly property var iconPlayer: player
@@ -66,7 +72,16 @@ Panel {
   readonly property bool canSeek: !!player?.canSeek
   readonly property bool canToggle: !!player && (player.canTogglePlaying
     || (playing ? player.canPause : player.canPlay))
-  readonly property bool canVolume: !!player?.volumeSupported && !!player?.canControl
+  readonly property var playbackStreams: player
+    ? Pipewire.nodes.values.filter(isPlaybackStream) : []
+  readonly property var playerStreams: streamsForPlayer(player, playbackStreams)
+  readonly property bool canVolume: playerStreams.length > 0
+    || (!!player?.volumeSupported && !!player?.canControl)
+  readonly property int volumeLimit: playerStreams.length > 0 ? 150 : 100
+  // Use the loudest stream as the app's level when its streams differ.
+  readonly property int volumePercent: Math.round(100 * (playerStreams.length > 0
+    ? Math.max(...playerStreams.map(stream => stream.audio.volume))
+    : (player?.volume ?? 0)))
   readonly property bool canShuffle: !!player?.shuffleSupported && !!player?.canControl
   readonly property bool canRepeat: !!player?.loopSupported && !!player?.canControl
 
@@ -362,6 +377,7 @@ Panel {
       spotifyNotice("spotifyNoTrack")
       return
     }
+    if (spotifyLiked === null && !spotifyNeedsSetup) return
     runSpotifyLibrary("toggle")
   }
 
@@ -500,7 +516,7 @@ Panel {
   FloatingWindow {
     id: spotifySetupWindow
     visible: false
-    title: strings.t("spotifySetupButton")
+    title: strings.t("spotifySetupTitle")
     color: Commons.Color.popups.background
     implicitWidth: Style.space(435)
     implicitHeight: setupForm.implicitHeight + Style.space(32)
@@ -522,7 +538,7 @@ Panel {
         Keys.onEscapePressed: spotifySetupWindow.visible = false
 
         Label {
-          text: strings.t("spotifySetupButton")
+          text: strings.t("spotifySetupTitle")
           font.bold: true
         }
 
@@ -578,8 +594,45 @@ Panel {
       + Commons.I18n.formatNumber(remainder)
   }
 
-  function adjustVolume(delta) {
-    if (canVolume) player.volume = Math.max(0, Math.min(1, player.volume + delta))
+  function isPlaybackStream(node) {
+    if (!node?.isStream) return false
+    // Match Omarchy's audio pane, including versions exposing a string type.
+    return node.isSink || String(node.type).includes("Output")
+      || String(node.type) === "AudioOutStream"
+  }
+
+  function volumeAppKey(name) {
+    return String(name ?? "").toLowerCase().replace(/\.desktop$/, "")
+      .replace(/[^a-z0-9]/g, "")
+  }
+
+  function streamsForPlayer(sourcePlayer, streams) {
+    if (!sourcePlayer) return []
+
+    const busId = sourcePlayer.dbusName.split(".")[3]
+    const appKeys = [sourcePlayer.desktopEntry, sourcePlayer.identity, busId]
+      .map(volumeAppKey).filter(key => key)
+    return streams.filter(node => {
+      // PipeWire properties are available only while the node is bound.
+      if (!node.ready || !node.audio) return false
+      const props = node.properties ?? {}
+      return [props["application.id"], props["application.name"],
+        props["application.process.binary"], node.name]
+        .some(name => appKeys.includes(volumeAppKey(name)))
+    })
+  }
+
+  PwObjectTracker { objects: root.playbackStreams }
+
+  function adjustVolume(step) {
+    if (!canVolume) return
+
+    const volume = Math.max(0, Math.min(volumeLimit, volumePercent + step)) / 100
+    if (playerStreams.length > 0) {
+      playerStreams.forEach(stream => { stream.audio.volume = volume })
+    } else {
+      player.volume = volume
+    }
   }
 
   function toggleShuffle() {
@@ -781,22 +834,26 @@ Panel {
             return
         }
 
+        const alt = modifiers === Qt.AltModifier
+        if ((modifiers === Qt.NoModifier || shifted || alt)
+            && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+          const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
+          const seconds = alt ? 60 : shifted ? 15 : 5
+          if (root.canSeek) root.player.seek(direction * seconds)
+          return
+        }
+
         if (modifiers === Qt.NoModifier || shifted) {
           if (event.text === "?") {
             if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
             return
           }
           if (event.text === "-" || event.text === "+" || event.text === "=") {
-            root.adjustVolume(event.text === "-" ? -0.05 : 0.05)
+            root.adjustVolume(event.text === "-" ? -5 : 5)
             return
           }
           if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchPanel(shifted || event.key === Qt.Key_Backtab ? -1 : 1)
-            return
-          }
-          if (event.key === Qt.Key_H || event.key === Qt.Key_L) {
-            const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
-            if (root.canSeek) root.player.seek(direction * (shifted ? 15 : 5))
             return
           }
           if (event.key === Qt.Key_J || event.key === Qt.Key_K) {
@@ -861,42 +918,66 @@ Panel {
           font.pixelSize: Style.font.subtitle
           font.bold: true
           elide: Text.ElideRight
+          textFormat: Text.PlainText
           text: root.title || strings.t(root.player ? "untitled" : "empty")
         }
 
         Label {
           Layout.fillWidth: true
-          visible: text !== ""
+          visible: !!root.player
           elide: Text.ElideRight
-          text: root.artist
+          textFormat: Text.PlainText
+          text: root.artist || " "
         }
 
         Label {
           Layout.fillWidth: true
-          visible: text !== ""
+          visible: !!root.player
           elide: Text.ElideRight
-          text: root.player?.trackAlbum.slice(0, 256) ?? ""
+          textFormat: Text.PlainText
+          text: root.player?.trackAlbum.slice(0, 256) || " "
         }
 
         RowLayout {
           Layout.fillWidth: true
           visible: !!root.player
           Label {
-            Layout.fillWidth: true
-            elide: Text.ElideRight
             text: root.player ? strings.t("player")
               .arg(Commons.I18n.formatNumber(root.players.indexOf(root.player) + 1))
-              .arg(Commons.I18n.formatNumber(root.players.length))
-              .arg(root.player.identity.slice(0, 128)) : ""
+              .arg(Commons.I18n.formatNumber(root.players.length)) : ""
+          }
+          Item {
+            implicitWidth: Style.space(16)
+            implicitHeight: implicitWidth
+
+            Image {
+              id: panelPlayerIcon
+              anchors.fill: parent
+              source: root.opened ? playbackIcon.shownSource : ""
+              fillMode: Image.PreserveAspectFit
+              sourceSize.width: width * 2
+              sourceSize.height: height * 2
+            }
+            Label {
+              anchors.centerIn: parent
+              visible: panelPlayerIcon.status !== Image.Ready
+              text: "󰝚"
+            }
+          }
+          Label {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: root.player?.identity.slice(0, 128) ?? ""
           }
           Control {
             visible: root.players.length > 1
-            text: "↑"
+            text: strings.t("previousPlayer")
             onClicked: root.cyclePlayer(-1)
           }
           Control {
             visible: root.players.length > 1
-            text: "↓"
+            text: strings.t("nextPlayer")
             onClicked: root.cyclePlayer(1)
           }
         }
@@ -907,30 +988,80 @@ Panel {
             : root.player?.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped")
         }
 
-        Rectangle {
+        RowLayout {
           Layout.fillWidth: true
-          implicitHeight: Style.space(8)
-          visible: root.length > 0 && !!root.player?.positionSupported
-          radius: height / 2
-          color: Qt.alpha(root.foreground, 0.2)
+          visible: !!root.player
+          spacing: Style.space(6)
+          readonly property bool showTimeline:
+            root.length > 0 && !!root.player?.positionSupported
+          readonly property bool showSeekHints: showTimeline && root.canSeek
 
-          Rectangle {
-            width: root.length > 0 ? parent.width * Math.min(1, root.position / root.length) : 0
-            height: parent.height
-            radius: parent.radius
-            color: Commons.Color.accent
+          Label {
+            text: "(h/H)"
+            font.pixelSize: Style.font.caption
+            opacity: parent.showSeekHints ? 1 : 0
+
+            HoverHandler { id: seekHHover }
+            PanelToolTip {
+              visible: parent.opacity > 0 && seekHHover.hovered
+              text: strings.t(Commons.I18n.rightToLeft ? "seekForward" : "seekBack")
+                .arg("h").arg("H")
+            }
           }
 
-          MouseArea {
-            anchors.fill: parent
-            enabled: root.canSeek
-            cursorShape: Qt.PointingHandCursor
-            onClicked: mouse => { root.player.position = root.length * mouse.x / width }
+          Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: Style.space(8)
+            opacity: parent.showTimeline ? 1 : 0
+            enabled: opacity > 0
+            radius: height / 2
+            color: Qt.alpha(root.foreground, 0.2)
+
+            Rectangle {
+              width: root.length > 0
+                ? parent.width * Math.min(1, root.position / root.length) : 0
+              height: parent.height
+              radius: parent.radius
+              gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop {
+                  position: 0
+                  color: Qt.alpha(Commons.Color.accent, 0.55)
+                }
+                GradientStop {
+                  position: 1
+                  color: Commons.Color.accent
+                }
+              }
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              enabled: root.canSeek
+              cursorShape: Qt.PointingHandCursor
+              onClicked: mouse => {
+                root.player.position = root.length * mouse.x / width
+              }
+            }
+          }
+
+          Label {
+            text: "(l/L)"
+            font.pixelSize: Style.font.caption
+            opacity: parent.showSeekHints ? 1 : 0
+
+            HoverHandler { id: seekLHover }
+            PanelToolTip {
+              visible: parent.opacity > 0 && seekLHover.hovered
+              text: strings.t(Commons.I18n.rightToLeft ? "seekBack" : "seekForward")
+                .arg("l").arg("L")
+            }
           }
         }
 
         Label {
-          visible: !!root.player?.positionSupported
+          visible: !!root.player
+          opacity: root.player?.positionSupported ? 1 : 0
           text: root.length > 0 ? strings.t("time").arg(root.time(root.position)).arg(root.time(root.length))
             : root.time(root.position)
         }
@@ -947,14 +1078,111 @@ Panel {
           }
           Control {
             text: strings.t(root.playing ? "pause" : "play")
+            width: Math.max(implicitWidth, alternatePlaybackLabel.implicitWidth)
             enabled: root.canToggle
             onClicked: root.transport("playPause")
+          }
+          Control {
+            id: alternatePlaybackLabel
+            visible: false
+            text: strings.t(root.playing ? "play" : "pause")
           }
           Control {
             text: strings.t("next")
             enabled: !!root.player?.canGoNext
             onClicked: root.transport("next")
           }
+          Row {
+            spacing: Style.space(5)
+            opacity: root.canVolume ? 1 : 0
+            enabled: root.canVolume
+
+            Control {
+              text: "−"
+              enabled: root.volumePercent > 0
+              onClicked: root.adjustVolume(-5)
+            }
+            Control {
+              text: "+"
+              enabled: root.volumePercent < root.volumeLimit
+              onClicked: root.adjustVolume(5)
+            }
+          }
+        }
+
+        Label {
+          visible: !!root.player
+          opacity: root.canVolume ? 1 : 0
+          text: strings.t("volume")
+            .arg(Commons.I18n.formatNumber(root.volumePercent))
+        }
+
+        RowLayout {
+          Layout.fillWidth: true
+          visible: !!root.player
+          opacity: root.canVolume ? 1 : 0
+          spacing: Style.space(6)
+
+          Label {
+            text: "(−)"
+            font.pixelSize: Style.font.caption
+          }
+
+          Rectangle {
+            id: volumeTrack
+            Layout.fillWidth: true
+            implicitHeight: Style.space(8)
+            radius: height / 2
+            color: Qt.alpha(root.foreground, 0.2)
+
+            readonly property real fullWidth: width * 100 / root.volumeLimit
+            readonly property real fillWidth: width
+              * Math.max(0, Math.min(root.volumePercent, root.volumeLimit))
+              / root.volumeLimit
+
+            Rectangle {
+              anchors.left: parent.left
+              width: Math.min(volumeTrack.fullWidth, volumeTrack.fillWidth)
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.accent
+            }
+
+            Rectangle {
+              anchors.left: parent.left
+              anchors.leftMargin: volumeTrack.fullWidth
+              width: Math.max(0, volumeTrack.fillWidth - volumeTrack.fullWidth)
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.urgent
+            }
+
+            Rectangle {
+              visible: root.volumeLimit > 100
+              anchors.left: parent.left
+              anchors.leftMargin: volumeTrack.fullWidth - width / 2
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(3)
+              height: parent.height + Style.space(4)
+              radius: width / 2
+              color: root.foreground
+              border.color: Commons.Color.popups.background
+              border.width: 1
+            }
+          }
+
+          Label {
+            text: "(+)"
+            font.pixelSize: Style.font.caption
+          }
+        }
+
+        // Optional actions can wrap without shifting the shared controls.
+        Flow {
+          Layout.fillWidth: true
+          spacing: Style.space(5)
+          visible: root.canShuffle || root.canRepeat || root.spotifySelected
+
           Control {
             visible: root.canShuffle
             text: strings.t(root.player?.shuffle ? "shuffleOn" : "shuffleOff")
@@ -963,14 +1191,22 @@ Panel {
           Control {
             visible: root.spotifySelected
             enabled: !!root.spotifyTrack && !spotifyLibrary.running
+              && !spotifyAuthorization.running
+              && (root.spotifyNeedsSetup || root.spotifyLiked !== null)
             selected: root.spotifyLiked === true
             text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
-              : selected ? "spotifyLiked" : root.spotifyLiked === false
-              ? "spotifyLike" : "spotifyToggle")
+              : selected ? "spotifyLiked" : "spotifyLike")
+            width: root.spotifyNeedsSetup ? implicitWidth
+              : Math.max(implicitWidth, alternateLikeLabel.implicitWidth)
             onClicked: {
               if (root.spotifyNeedsSetup) root.startSpotifySetup()
               else root.toggleSpotifyTrack()
             }
+          }
+          Control {
+            id: alternateLikeLabel
+            visible: false
+            text: strings.t(root.spotifyLiked === true ? "spotifyLike" : "spotifyLiked")
           }
           Control {
             visible: root.spotifySelected && !root.spotifyNeedsSetup
@@ -983,24 +1219,6 @@ Panel {
               : root.player?.loopState === MprisLoopState.Playlist ? "repeatPlaylist" : "repeatOff")
             onClicked: root.cycleRepeat()
           }
-          Control {
-            visible: root.canVolume
-            text: "−"
-            enabled: root.player?.volume > 0
-            onClicked: root.adjustVolume(-0.05)
-          }
-          Control {
-            visible: root.canVolume
-            text: "+"
-            enabled: root.player?.volume < 1
-            onClicked: root.adjustVolume(0.05)
-          }
-        }
-
-        Label {
-          visible: root.canVolume
-          text: root.canVolume ? strings.t("volume")
-            .arg(Commons.I18n.formatNumber(Math.round(root.player.volume * 100))) : ""
         }
 
         Label {

@@ -31,6 +31,9 @@ o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
 
 - `?`: show or hide shortcut hints.
 - `Space`: play or pause.
+- `o`: focus the selected media source's app on its workspace, even when
+  paused or stopped. Opens its scratchpad if needed. If the app's window
+  can't be identified, focus stays where it is.
 - `j` / `k`: next or previous track.
 - `Shift+J` / `Shift+K`: switch players. Up and Down also switch players.
 - `h` / `l`: seek backward or forward 5 seconds.

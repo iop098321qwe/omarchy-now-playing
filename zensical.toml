@@ -11,9 +11,9 @@ repo_url = "https://github.com/iop098321qwe/omarchy-now-playing"
 # edit_uri = "edit/main/docs/"
 
 nav = [
-  { "Get started" = "README.md" },
+  { "Get started" = "index.md" },
+  { "Playback controls" = "controls.md" },
   { "Spotify setup" = "spotify-setup.md" },
-  { "Contributing" = "AGENTS.md" },
 ]
 
 # extra_css = ["stylesheets/extra.css"]

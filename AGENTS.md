@@ -26,9 +26,9 @@ or release automation.
 - Run `git status --short --branch` before editing to confirm repo
   state.
 - Run `git diff --stat` before committing to review the change scope.
-- Run `omarchy plugin validate <staging-directory>` on a staged copy of
-  the plugin. The validator rejects symlinks, including the tracked links
-  in `docs/` and local npm bin links.
+- Run `omarchy plugin validate <staging-directory>` on a clean copy of
+  the tracked files. The validator rejects symlinks, including local npm
+  bin links.
 
 ## Environment
 
@@ -54,7 +54,8 @@ or release automation.
 - `Panel.qml`: Bar widget, keyboard panel, and playback controls.
 - `README.md`: Installation and shortcut guide.
 - `commitlint.config.cjs`: Conventional Commit rules.
-- `docs/AGENTS.md` and `docs/README.md`: Include the root guides.
+- `docs/controls.md`: Playback shortcuts, source selection, and audio controls.
+- `docs/index.md`: Installation and first-use guide for the documentation site.
 - `docs/spotify-setup.md`: Spotify authorization and troubleshooting guide.
 - `done.txt`: Root completed task list placeholder for bootstrap workflows.
 - `i18n/en.json`: English text and shortcut hints.

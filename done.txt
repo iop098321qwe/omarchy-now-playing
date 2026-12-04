@@ -5,3 +5,4 @@ x 2026-12-03 2026-12-03 include different icons that change depending on what is
 x 2026-12-03 2026-12-03 make icons more robust by using website favicons from tabs playing media for even more clarity #fix @fix
 x 2026-12-03 2026-12-03 make the widget maintain a stable size/location when opened so that switching between media sources does not move or resize the window #fix @fix
 x 2026-12-03 2026-12-03 allow application volume to increase to 150% just as it does in the Omarchy audio pane opened via SUPER CTRL A #fix @fix
+x 2026-12-03 2026-12-03 fix brave appearing in media sources when a media source closes if possible #fix @fix

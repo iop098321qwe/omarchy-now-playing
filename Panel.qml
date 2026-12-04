@@ -515,7 +515,7 @@ Panel {
   FloatingWindow {
     id: spotifySetupWindow
     visible: false
-    title: strings.t("spotifySetupButton")
+    title: strings.t("spotifySetupTitle")
     color: Commons.Color.popups.background
     implicitWidth: Style.space(435)
     implicitHeight: setupForm.implicitHeight + Style.space(32)
@@ -537,7 +537,7 @@ Panel {
         Keys.onEscapePressed: spotifySetupWindow.visible = false
 
         Label {
-          text: strings.t("spotifySetupButton")
+          text: strings.t("spotifySetupTitle")
           font.bold: true
         }
 
@@ -967,12 +967,12 @@ Panel {
           }
           Control {
             visible: root.players.length > 1
-            text: "↑"
+            text: strings.t("previousPlayer")
             onClicked: root.cyclePlayer(-1)
           }
           Control {
             visible: root.players.length > 1
-            text: "↓"
+            text: strings.t("nextPlayer")
             onClicked: root.cyclePlayer(1)
           }
         }
@@ -983,27 +983,62 @@ Panel {
             : root.player?.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped")
         }
 
-        Rectangle {
+        RowLayout {
           Layout.fillWidth: true
-          implicitHeight: Style.space(8)
           visible: !!root.player
-          opacity: root.length > 0 && root.player?.positionSupported ? 1 : 0
-          enabled: opacity > 0
-          radius: height / 2
-          color: Qt.alpha(root.foreground, 0.2)
+          spacing: Style.space(6)
+          readonly property bool showTimeline:
+            root.length > 0 && !!root.player?.positionSupported
+          readonly property bool showSeekHints: showTimeline && root.canSeek
 
-          Rectangle {
-            width: root.length > 0 ? parent.width * Math.min(1, root.position / root.length) : 0
-            height: parent.height
-            radius: parent.radius
-            color: Commons.Color.accent
+          Label {
+            text: "(h/H)"
+            font.pixelSize: Style.font.caption
+            opacity: parent.showSeekHints ? 1 : 0
+
+            HoverHandler { id: seekHHover }
+            PanelToolTip {
+              visible: parent.opacity > 0 && seekHHover.hovered
+              text: strings.t(Commons.I18n.rightToLeft ? "seekForward" : "seekBack")
+            }
           }
 
-          MouseArea {
-            anchors.fill: parent
-            enabled: root.canSeek
-            cursorShape: Qt.PointingHandCursor
-            onClicked: mouse => { root.player.position = root.length * mouse.x / width }
+          Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: Style.space(8)
+            opacity: parent.showTimeline ? 1 : 0
+            enabled: opacity > 0
+            radius: height / 2
+            color: Qt.alpha(root.foreground, 0.2)
+
+            Rectangle {
+              width: root.length > 0
+                ? parent.width * Math.min(1, root.position / root.length) : 0
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.accent
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              enabled: root.canSeek
+              cursorShape: Qt.PointingHandCursor
+              onClicked: mouse => {
+                root.player.position = root.length * mouse.x / width
+              }
+            }
+          }
+
+          Label {
+            text: "(l/L)"
+            font.pixelSize: Style.font.caption
+            opacity: parent.showSeekHints ? 1 : 0
+
+            HoverHandler { id: seekLHover }
+            PanelToolTip {
+              visible: parent.opacity > 0 && seekLHover.hovered
+              text: strings.t(Commons.I18n.rightToLeft ? "seekBack" : "seekForward")
+            }
           }
         }
 

@@ -351,7 +351,8 @@ Panel {
     enabled: root.opened
 
     function onRawEvent(event) {
-      if (event.name === "workspacev2" || event.name === "activespecialv2") {
+      if (event.name === "workspacev2" || event.name === "activespecialv2" ||
+          event.name === "focusedmonv2") {
         root.close()
       }
     }

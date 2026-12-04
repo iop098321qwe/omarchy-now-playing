@@ -508,8 +508,16 @@
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>omarchy<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>https://github.com/iop098321qwe/omarchy-now-playing<span class="w"> </span>--enable
 </span></code></pre></div>
-<p>The widget defaults to the right side of the bar. Click it to open the panel.
-For a global shortcut, add this to <code>~/.config/hypr/bindings.lua</code>:</p>
+<p>The widget defaults to the right side of the bar. Its icon follows the
+currently playing app and keeps the last playback icon when nothing is
+playing. Left-click to open the panel. Right-click to hide or restore the
+track and artist text; this preference is saved.</p>
+<p>Installed web apps can supply their site icon through their desktop
+entry. For a browser that reports an HTTPS page URL, the widget tries
+the site's <code>/favicon.ico</code>. If there is no usable app icon, the widget
+tries the player's artwork before showing the generic playback symbol.
+Remote images use Python 3 and curl. No browser extension is required.</p>
+<p>For a global shortcut, add this to <code>~/.config/hypr/bindings.lua</code>:</p>
 <div class="language-lua highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">o</span><span class="p">.</span><span class="nf">bind</span><span class="p">(</span><span class="s2">"SUPER + CTRL + M"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Now Playing"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">panel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"grymm.now-playing"</span><span class="w"> </span><span class="p">})</span>
 </span></code></pre></div>
 <h2 id="controls">Controls<a class="headerlink" href="#controls" title="Permanent link">&para;</a></h2>

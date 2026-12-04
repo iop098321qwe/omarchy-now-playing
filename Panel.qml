@@ -208,7 +208,7 @@ Panel {
   function matchesMediaTitle(windowTitle, trackTitle, appName, isXPost) {
     const title = windowTitle.trim().toLowerCase()
       .replace(/^\(\d+\)\s+/, "")
-      .replace(/ - (?:brave(?: origin)?|google chrome|chromium|vivaldi|microsoft edge)$/, "")
+      .replace(/ [—-] (?:brave(?: origin)?|google chrome|chromium|mozilla firefox|vivaldi|microsoft edge)$/, "")
     if (title === trackTitle || title === trackTitle + " - " + appName.toLowerCase())
       return true
     if (!isXPost) return false
@@ -220,6 +220,58 @@ Panel {
     const caption = (post[1] ?? post[2]).trim()
     return caption === trackTitle
       || caption.replace(/\s+https:\/\/t\.co\/[a-z0-9]+$/, "") === trackTitle
+  }
+
+  function focusPlayerApp() {
+    const source = player
+    if (!source) return
+
+    const windows = Hyprland.toplevels.values.filter(window => {
+      const client = window.lastIpcObject
+      return client?.mapped && !client.hidden && !!window.workspace
+    })
+    const desktopId = (source.desktopEntry || "").replace(/\.desktop$/, "")
+    const busId = source.dbusName.split(".")[3]
+    const desktop = desktopId && DesktopEntries.byId(desktopId)
+    const browser = browserPlayer(source)
+    const webApp = browser ? webAppForPlayer(source) : null
+    // Chromium shares one MPRIS player across windows in the same process.
+    const instance = browser && /\.instance(\d+)$/.exec(source.dbusName)
+    const appIds = [desktopId, desktop?.startupClass, busId, source.identity]
+      .map(id => id?.toLowerCase()).filter(id => id)
+    const windowIds = window => [window.wayland?.appId,
+      window.lastIpcObject.class, window.lastIpcObject.initialClass]
+      .map(id => id?.toLowerCase()).filter(id => id)
+    let candidates = windows.filter(window => instance
+      ? window.lastIpcObject.pid === Number(instance[1])
+      : windowIds(window).some(id => appIds.includes(id)))
+
+    const startupClass = webApp?.startupClass?.toLowerCase()
+    if (startupClass) {
+      const appClass = webAppClass(startupClass)
+      const appWindows = (instance ? candidates : windows).filter(window =>
+        windowIds(window).some(id =>
+          id === startupClass || (appClass && webAppClass(id) === appClass)))
+      if (appWindows.length) candidates = appWindows
+    }
+
+    const title = source.trackTitle.trim().toLowerCase()
+    if (candidates.length > 1 && title) {
+      const appName = webApp?.name || source.identity || ""
+      const isXPost = /^(?:www\.)?(?:x|twitter)\.com__/.test(
+        webAppClass(startupClass || ""))
+      candidates = candidates.filter(window => matchesMediaTitle(
+        window.title || window.lastIpcObject.title || "", title, appName, isXPost))
+    }
+    if (candidates.length !== 1) return
+
+    const address = String(candidates[0].address).replace(/^0x/i, "")
+    if (!/^[0-9a-f]+$/i.test(address)) return
+    root.close()
+    // Hyprland brings the window's workspace into view, including scratchpads.
+    Qt.callLater(function() {
+      Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${address}" })`)
+    })
   }
 
   function siteIcon(sourcePlayer) {
@@ -894,6 +946,9 @@ Panel {
             case Qt.Key_N: root.transport("next"); return
             case Qt.Key_M:
               if (!event.isAutoRepeat) root.toggleSystemMute()
+              return
+            case Qt.Key_O:
+              if (!event.isAutoRepeat) root.focusPlayerApp()
               return
             case Qt.Key_A:
               if (root.spotifySelected) {

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -311,11 +312,14 @@ Panel {
   // Keep controls on the selected player until the panel closes.
   onOpenedChanged: {
     if (!opened) {
+      root.bar?.releasePopout(root)
       selectedPlayer = ""
       hintsVisible = false
       spotifyNoticeTimer.stop()
       spotifyNoticeKey = ""
     } else {
+      root.bar?.requestPopout(root)
+      root.bar?.notePopoutCard?.(null)
       selectedPlayer = player?.dbusName ?? ""
       spotifyLiked = null
       Qt.callLater(refreshSpotifyStatus)
@@ -673,19 +677,91 @@ Panel {
     }
   }
 
-  KeyboardPanel {
+  PanelWindow {
     id: popup
-    anchorItem: root
-    owner: root
-    bar: root.bar
-    open: root.opened
-    focusTarget: shortcuts
-    contentWidth: popup.fittedContentWidth(Style.space(410))
-    contentHeight: popup.fittedContentHeight(content.implicitHeight)
+    screen: root.QsWindow.window?.screen ?? null
+    visible: root.opened
+    color: "transparent"
+    WlrLayershell.namespace: "omarchy-now-playing"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: !visible ? WlrKeyboardFocus.None
+      : focusPrime.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+
+    // Like the single-window Quake console, fill the top half of the usable
+    // height and center a 2:1 card within the usable width. The compositor
+    // subtracts reserved areas (such as the bar) from this overlay.
+    exclusionMode: ExclusionMode.Normal
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    readonly property var borderSpec: Border.surfaceSpec("popups", "border",
+      Commons.Color.popups.border, Math.max(1, Style.space(2)))
+
+    onVisibleChanged: {
+      if (visible) {
+        viewport.contentY = 0
+        focusPrime.restart()
+        Qt.callLater(function() {
+          if (popup.visible) shortcuts.forceActiveFocus()
+        })
+      } else {
+        focusPrime.stop()
+      }
+    }
+
+    Timer {
+      id: focusPrime
+      interval: 75
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      acceptedButtons: Qt.AllButtons
+      onClicked: root.close()
+    }
+
+    Variants {
+      model: popup.visible ? Quickshell.screens : []
+
+      delegate: Component {
+        PanelWindow {
+          required property var modelData
+          screen: modelData
+          visible: popup.visible && modelData.name !== popup.screen?.name
+          color: "transparent"
+          exclusionMode: ExclusionMode.Normal
+          anchors { top: true; bottom: true; left: true; right: true }
+          WlrLayershell.namespace: "omarchy-now-playing-dismiss"
+          WlrLayershell.layer: WlrLayer.Overlay
+          WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+          MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onPressed: root.close()
+          }
+        }
+      }
+    }
+
+    Rectangle {
+      id: card
+      width: Math.min(parent.width, height * 2)
+      height: Math.floor(parent.height / 2)
+      x: Math.floor((parent.width - width) / 2)
+      color: Commons.Color.popups.background
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+      }
+    }
 
     Item {
       id: shortcuts
-      anchors.fill: parent
+      anchors.fill: card
+      anchors.margins: Style.spacing.popupPadding
+      LayoutMirroring.enabled: Commons.I18n.rightToLeft
+      LayoutMirroring.childrenInherit: true
 
       Keys.onPressed: function(event) {
         // Consume the initial press even when it dismisses the panel.
@@ -763,9 +839,21 @@ Panel {
         root.close()
       }
 
+      Flickable {
+        id: viewport
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: content.implicitHeight
+        flickableDirection: Flickable.VerticalFlick
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
+      }
+
       ColumnLayout {
         id: content
-        width: parent.width
+        parent: viewport.contentItem
+        width: viewport.width
         spacing: Style.space(8)
 
         Label {
@@ -925,14 +1013,10 @@ Panel {
         }
       }
 
-      // Reveal a separate surface outside the card without resizing it or
-      // moving keyboard focus. Use the upper edge when the bottom won't fit.
+      // Reveal feedback below the card without changing its size or focus.
       Item {
         id: noticeReveal
         readonly property real gap: Style.space(6)
-        readonly property real inset: (popup.contentHeight - shortcuts.height) / 2
-        readonly property bool below: popup.cardOrigin.y + popup.drawnHeight
-          + gap + noticeCard.height <= popup.screenH
         readonly property bool shown: root.opened && spotifyNoticeTimer.running
         property real reveal: shown ? 1 : 0
         Behavior on reveal {
@@ -944,7 +1028,7 @@ Panel {
 
         width: shortcuts.width
         height: (noticeCard.height + gap) * reveal
-        y: below ? popup.drawnHeight - inset : -inset - height
+        y: card.height - shortcuts.anchors.topMargin
         visible: height > 0
         clip: true
 
@@ -952,7 +1036,7 @@ Panel {
           id: noticeCard
           width: parent.width
           height: noticeText.implicitHeight + contentTopInset + contentBottomInset
-          y: noticeReveal.below ? parent.height - height : noticeReveal.gap
+          y: parent.height - height
           padding: Style.space(8)
           radius: Style.cornerRadius
           color: Commons.Color.popups.background

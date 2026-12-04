@@ -38,6 +38,7 @@ Panel {
     p => p.dbusName === media?.activePlayer?.dbusName)
   readonly property var player: selectedSource ?? playingPlayer
     ?? recentPlayers[0] ?? activeSource ?? players[0] ?? null
+  readonly property string playerWindowAddress: opened ? findPlayerWindowAddress(player) : ""
   // Resolve the icon from the same source as the bar text and panel controls,
   // including players that were already paused when the widget started.
   readonly property var iconPlayer: player
@@ -75,6 +76,7 @@ Panel {
   readonly property var playbackStreams: player
     ? Pipewire.nodes.values.filter(isPlaybackStream) : []
   readonly property var playerStreams: streamsForPlayer(player, playbackStreams)
+  readonly property var systemOutput: Pipewire.defaultAudioSink
   readonly property bool canVolume: playerStreams.length > 0
     || (!!player?.volumeSupported && !!player?.canControl)
   readonly property int volumeLimit: playerStreams.length > 0 ? 150 : 100
@@ -207,7 +209,7 @@ Panel {
   function matchesMediaTitle(windowTitle, trackTitle, appName, isXPost) {
     const title = windowTitle.trim().toLowerCase()
       .replace(/^\(\d+\)\s+/, "")
-      .replace(/ - (?:brave(?: origin)?|google chrome|chromium|vivaldi|microsoft edge)$/, "")
+      .replace(/ [—-] (?:brave(?: origin)?|google chrome|chromium|mozilla firefox|vivaldi|microsoft edge)$/, "")
     if (title === trackTitle || title === trackTitle + " - " + appName.toLowerCase())
       return true
     if (!isXPost) return false
@@ -219,6 +221,62 @@ Panel {
     const caption = (post[1] ?? post[2]).trim()
     return caption === trackTitle
       || caption.replace(/\s+https:\/\/t\.co\/[a-z0-9]+$/, "") === trackTitle
+  }
+
+  function findPlayerWindowAddress(source) {
+    if (!source) return ""
+
+    const windows = Hyprland.toplevels.values.filter(window => {
+      const client = window.lastIpcObject
+      return client?.mapped && !client.hidden && !!window.workspace
+    })
+    const desktopId = (source.desktopEntry || "").replace(/\.desktop$/, "")
+    const busId = source.dbusName.split(".")[3]
+    const desktop = desktopId && DesktopEntries.byId(desktopId)
+    const browser = browserPlayer(source)
+    const webApp = browser ? webAppForPlayer(source) : null
+    // Chromium shares one MPRIS player across windows in the same process.
+    const instance = browser && /\.instance(\d+)$/.exec(source.dbusName)
+    const appIds = [desktopId, desktop?.startupClass, busId, source.identity]
+      .map(id => id?.toLowerCase()).filter(id => id)
+    const windowIds = window => [window.wayland?.appId,
+      window.lastIpcObject.class, window.lastIpcObject.initialClass]
+      .map(id => id?.toLowerCase()).filter(id => id)
+    let candidates = windows.filter(window => instance
+      ? window.lastIpcObject.pid === Number(instance[1])
+      : windowIds(window).some(id => appIds.includes(id)))
+
+    const startupClass = webApp?.startupClass?.toLowerCase()
+    if (startupClass) {
+      const appClass = webAppClass(startupClass)
+      const appWindows = (instance ? candidates : windows).filter(window =>
+        windowIds(window).some(id =>
+          id === startupClass || (appClass && webAppClass(id) === appClass)))
+      if (appWindows.length) candidates = appWindows
+    }
+
+    const title = source.trackTitle.trim().toLowerCase()
+    if (candidates.length > 1 && title) {
+      const appName = webApp?.name || source.identity || ""
+      const isXPost = /^(?:www\.)?(?:x|twitter)\.com__/.test(
+        webAppClass(startupClass || ""))
+      candidates = candidates.filter(window => matchesMediaTitle(
+        window.title || window.lastIpcObject.title || "", title, appName, isXPost))
+    }
+    if (candidates.length !== 1) return ""
+
+    const address = String(candidates[0].address).replace(/^0x/i, "")
+    return /^[0-9a-f]+$/i.test(address) ? address : ""
+  }
+
+  function focusPlayerApp() {
+    const address = playerWindowAddress
+    if (!address) return
+    root.close()
+    // Hyprland brings the window's workspace into view, including scratchpads.
+    Qt.callLater(function() {
+      Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${address}" })`)
+    })
   }
 
   function siteIcon(sourcePlayer) {
@@ -623,6 +681,20 @@ Panel {
   }
 
   PwObjectTracker { objects: root.playbackStreams }
+  PwObjectTracker {
+    objects: root.opened && root.systemOutput ? [root.systemOutput] : []
+  }
+
+  function toggleSystemMute() {
+    const audio = systemOutput?.audio
+    if (!audio) return
+
+    const muted = !audio.muted
+    const percent = Math.round(audio.volume * 100)
+    audio.muted = muted
+    const icon = muted || percent === 0 ? "volume-muted" : "volume-high"
+    Quickshell.execDetached(["omarchy", "osd", "-i", icon, "-p", String(percent)])
+  }
 
   function adjustVolume(step) {
     if (!canVolume) return
@@ -883,6 +955,12 @@ Panel {
               return
             case Qt.Key_P: root.transport("previous"); return
             case Qt.Key_N: root.transport("next"); return
+            case Qt.Key_M:
+              if (!event.isAutoRepeat) root.toggleSystemMute()
+              return
+            case Qt.Key_O:
+              if (!event.isAutoRepeat) root.focusPlayerApp()
+              return
             case Qt.Key_A:
               if (root.spotifySelected) {
                 if (!event.isAutoRepeat) root.toggleSpotifyTrack()
@@ -969,6 +1047,11 @@ Panel {
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: root.player?.identity.slice(0, 128) ?? ""
+          }
+          Control {
+            enabled: !!root.playerWindowAddress
+            text: strings.t("openApp")
+            onClicked: root.focusPlayerApp()
           }
           Control {
             visible: root.players.length > 1
@@ -1069,14 +1152,15 @@ Panel {
         Flow {
           Layout.fillWidth: true
           spacing: Style.space(5)
-          visible: !!root.player
 
           Control {
+            visible: !!root.player
             text: strings.t("previous")
             enabled: !!root.player?.canGoPrevious
             onClicked: root.transport("previous")
           }
           Control {
+            visible: !!root.player
             text: strings.t(root.playing ? "pause" : "play")
             width: Math.max(implicitWidth, alternatePlaybackLabel.implicitWidth)
             enabled: root.canToggle
@@ -1087,25 +1171,35 @@ Panel {
             visible: false
             text: strings.t(root.playing ? "play" : "pause")
           }
-          Control {
-            text: strings.t("next")
-            enabled: !!root.player?.canGoNext
-            onClicked: root.transport("next")
-          }
           Row {
             spacing: Style.space(5)
-            opacity: root.canVolume ? 1 : 0
-            enabled: root.canVolume
 
             Control {
-              text: "−"
-              enabled: root.volumePercent > 0
-              onClicked: root.adjustVolume(-5)
+              visible: !!root.player
+              text: strings.t("next")
+              enabled: !!root.player?.canGoNext
+              onClicked: root.transport("next")
             }
             Control {
-              text: "+"
-              enabled: root.volumePercent < root.volumeLimit
-              onClicked: root.adjustVolume(5)
+              enabled: !!root.systemOutput?.audio
+              selected: root.systemOutput?.audio?.muted ?? false
+              text: strings.t(selected ? "systemUnmute" : "systemMute")
+              onClicked: root.toggleSystemMute()
+            }
+            Row {
+              spacing: Style.space(5)
+              visible: root.canVolume
+
+              Control {
+                text: "−"
+                enabled: root.volumePercent > 0
+                onClicked: root.adjustVolume(-5)
+              }
+              Control {
+                text: "+"
+                enabled: root.volumePercent < root.volumeLimit
+                onClicked: root.adjustVolume(5)
+              }
             }
           }
         }

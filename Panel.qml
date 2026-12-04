@@ -687,7 +687,13 @@ Panel {
 
   function toggleSystemMute() {
     const audio = systemOutput?.audio
-    if (audio) audio.muted = !audio.muted
+    if (!audio) return
+
+    const muted = !audio.muted
+    const percent = Math.round(audio.volume * 100)
+    audio.muted = muted
+    const icon = muted || percent === 0 ? "volume-muted" : "volume-high"
+    Quickshell.execDetached(["omarchy", "osd", "-i", icon, "-p", String(percent)])
   }
 
   function adjustVolume(step) {

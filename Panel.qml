@@ -834,6 +834,15 @@ Panel {
             return
         }
 
+        const alt = modifiers === Qt.AltModifier
+        if ((modifiers === Qt.NoModifier || shifted || alt)
+            && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+          const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
+          const seconds = alt ? 60 : shifted ? 15 : 5
+          if (root.canSeek) root.player.seek(direction * seconds)
+          return
+        }
+
         if (modifiers === Qt.NoModifier || shifted) {
           if (event.text === "?") {
             if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
@@ -845,11 +854,6 @@ Panel {
           }
           if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchPanel(shifted || event.key === Qt.Key_Backtab ? -1 : 1)
-            return
-          }
-          if (event.key === Qt.Key_H || event.key === Qt.Key_L) {
-            const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
-            if (root.canSeek) root.player.seek(direction * (shifted ? 15 : 5))
             return
           }
           if (event.key === Qt.Key_J || event.key === Qt.Key_K) {
@@ -1001,6 +1005,7 @@ Panel {
             PanelToolTip {
               visible: parent.opacity > 0 && seekHHover.hovered
               text: strings.t(Commons.I18n.rightToLeft ? "seekForward" : "seekBack")
+                .arg("h").arg("H")
             }
           }
 
@@ -1049,6 +1054,7 @@ Panel {
             PanelToolTip {
               visible: parent.opacity > 0 && seekLHover.hovered
               text: strings.t(Commons.I18n.rightToLeft ? "seekBack" : "seekForward")
+                .arg("l").arg("L")
             }
           }
         }

@@ -1017,7 +1017,17 @@ Panel {
                 ? parent.width * Math.min(1, root.position / root.length) : 0
               height: parent.height
               radius: parent.radius
-              color: Commons.Color.accent
+              gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop {
+                  position: 0
+                  color: Qt.alpha(Commons.Color.accent, 0.55)
+                }
+                GradientStop {
+                  position: 1
+                  color: Commons.Color.accent
+                }
+              }
             }
 
             MouseArea {

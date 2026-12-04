@@ -524,17 +524,22 @@ Remote images use Python 3 and curl. No browser extension is required.</p>
 <ul>
 <li><code>?</code>: show or hide shortcut hints.</li>
 <li><code>Space</code>: play or pause.</li>
+<li><code>o</code>: focus the selected media source's app on its workspace, even when
+  paused or stopped. Opens its scratchpad if needed. If the app's window
+  can't be identified, focus stays where it is.</li>
 <li><code>j</code> / <code>k</code>: next or previous track.</li>
 <li><code>Shift+J</code> / <code>Shift+K</code>: switch players. Up and Down also switch players.</li>
 <li><code>h</code> / <code>l</code>: seek backward or forward 5 seconds.</li>
 <li><code>Shift+H</code> / <code>Shift+L</code>: seek backward or forward 15 seconds.</li>
 <li><code>-</code> / <code>+</code>: lower or raise player volume.</li>
+<li><code>m</code> or the panel's Mute/Unmute button: toggle system output mute.</li>
 <li><code>s</code> / <code>r</code>: toggle shuffle or cycle repeat mode.</li>
 <li><code>a</code>: toggle the selected Spotify track in Liked Songs.</li>
 <li><code>Tab</code> / <code>Shift+Tab</code>: switch to the next or previous bar panel.</li>
 <li><code>Esc</code> or any unassigned key received by the panel: close the panel.</li>
 </ul>
-<p>The available controls depend on what the selected MPRIS player supports.</p>
+<p>Playback controls depend on what the selected MPRIS player supports.
+System mute works even when no player is open.</p>
 <h2 id="spotify-liked-songs">Spotify Liked Songs<a class="headerlink" href="#spotify-liked-songs" title="Permanent link">&para;</a></h2>
 <p>Follow the <a href="https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/">Spotify setup guide</a> to connect your account.
 Then press <code>a</code> or click the Spotify button to add or remove the selected

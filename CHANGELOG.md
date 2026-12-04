@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.5](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.4...v0.0.5) (2026-12-04)
+
+### Features
+
+* **media:** toggle system mute from the Now Playing panel ([be2146a](https://github.com/iop098321qwe/omarchy-now-playing/commit/be2146a2d4da7abd6dcf583350126d07c261a63a))
+* **panel:** add an Open button for the selected player ([6bc069a](https://github.com/iop098321qwe/omarchy-now-playing/commit/6bc069a2e621c61290b366ad62b322b0863c4b82))
+* **panel:** focus the selected media app with o ([0f42a98](https://github.com/iop098321qwe/omarchy-now-playing/commit/0f42a9863bdd1156d2a491efda2a58f596b6609d))
+* **panel:** show the Omarchy volume popup when toggling mute ([1e8e5ad](https://github.com/iop098321qwe/omarchy-now-playing/commit/1e8e5add0cd9dd469667d72287b192b7b72f8071))
+
+### Documentation
+
+* document the selected app focus shortcut ([3f4f17d](https://github.com/iop098321qwe/omarchy-now-playing/commit/3f4f17da4b544c47d51eda91792a56cd755b1316))
+* explain how to mute system audio from Now Playing ([e37a499](https://github.com/iop098321qwe/omarchy-now-playing/commit/e37a499f2b6236339b6f98b78e1d2eeb79d08519))
+
 ## [0.0.4](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.3...v0.0.4) (2026-12-04)
 
 ### Features

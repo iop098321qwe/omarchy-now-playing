@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.4](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.3...v0.0.4) (2026-12-04)
+
+### Features
+
+* **media:** add 60-second seek shortcuts ([abf26c6](https://github.com/iop098321qwe/omarchy-now-playing/commit/abf26c622614bb428be3a597482c27f94fbab740))
+* **media:** add a theme-aware playback progress gradient ([85457f4](https://github.com/iop098321qwe/omarchy-now-playing/commit/85457f4d67a9c4436c6db2a6e83a01cc16c0bd97))
+* **media:** show keyboard shortcuts on playback buttons ([be82c99](https://github.com/iop098321qwe/omarchy-now-playing/commit/be82c999e13fc13eefa777305cb6809ff931532a))
+* **media:** show player icons in the open widget ([6ee3f9c](https://github.com/iop098321qwe/omarchy-now-playing/commit/6ee3f9c03558281270c4a452127eaa3d6c0b2a39))
+* **media:** visualize volume and amplification ([a4ffbce](https://github.com/iop098321qwe/omarchy-now-playing/commit/a4ffbcefb3e984ced36fb551b4f63238b2b7157c))
+
+### Bug Fixes
+
+* **media:** hide idle Brave sources ([d1763b2](https://github.com/iop098321qwe/omarchy-now-playing/commit/d1763b2694c7565ece82d6c1b30d3c6abaaa30cf))
+* **media:** keep playback controls steady when switching players ([6ba41c0](https://github.com/iop098321qwe/omarchy-now-playing/commit/6ba41c0ec605860e44ca51a9d6db17e456904569))
+* **spotify:** keep the like button steady while checking status ([a253674](https://github.com/iop098321qwe/omarchy-now-playing/commit/a253674d52f41b5fdad993c335aee0ef93f4b21b))
+* **volume:** allow application volume up to 150% ([ff6ac5b](https://github.com/iop098321qwe/omarchy-now-playing/commit/ff6ac5b4fcb6cb0fbd9916d4341ccac8cb58e5ab))
+
+### Documentation
+
+* **agents:** explain volume routing and plugin validation ([a139f05](https://github.com/iop098321qwe/omarchy-now-playing/commit/a139f052721e9a727223548d5e44becfcae59ef1))
+
 ## [0.0.3](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.2...v0.0.3) (2026-12-04)
 
 ### Bug Fixes

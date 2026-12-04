@@ -2,7 +2,6 @@
 (B) 2026-12-03 add `shift+a` keybind (`A`) to select profile playlists to add the current song to if Spotify is focused in the now playing. If this is not possible, please tell me. #feat @feat
 (A) 2026-12-03 make the help keybinds that are shown with '?' much more human readable and user friendly #fix @fix
 (B) 2026-12-03 make clickable buttons more obvious within the widget with highlighting #fix @fix
-(A) 2026-12-03 add `m` as a keybind to toggle the system mute on and off #feat @feat
 (B) 2026-12-03 make switching monitors close the widget just as switching workspaces does #fix @fix
 (C) 2026-12-03 add version number (based on release of currently installed plugin) to be displayed when the widget is open and also show an icon when an update is available checking only every 4 hours if connected to the network #feat @feat
 (B) 2026-12-03 add visualizer or something more to fill in some of the empty space in the opened widget #feat @feat

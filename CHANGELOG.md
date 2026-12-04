@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.3](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.2...v0.0.3) (2026-12-04)
+
+### Bug Fixes
+
+* keep the now-playing panel fixed when switching players ([93f8ba5](https://github.com/iop098321qwe/omarchy-now-playing/commit/93f8ba5f06babb98eb4957fb8e18ff3ca3e97a75))
+
 ## [0.0.2](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.1...v0.0.2) (2026-12-04)
 
 ### Features

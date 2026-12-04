@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "grymm.now-playing",
   "name": "Now Playing",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Keyboard-driven MPRIS player controls",
   "kinds": [
     "bar-widget"

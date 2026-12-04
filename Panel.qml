@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
@@ -66,7 +67,16 @@ Panel {
   readonly property bool canSeek: !!player?.canSeek
   readonly property bool canToggle: !!player && (player.canTogglePlaying
     || (playing ? player.canPause : player.canPlay))
-  readonly property bool canVolume: !!player?.volumeSupported && !!player?.canControl
+  readonly property var playbackStreams: player
+    ? Pipewire.nodes.values.filter(isPlaybackStream) : []
+  readonly property var playerStreams: streamsForPlayer(player, playbackStreams)
+  readonly property bool canVolume: playerStreams.length > 0
+    || (!!player?.volumeSupported && !!player?.canControl)
+  readonly property int volumeLimit: playerStreams.length > 0 ? 150 : 100
+  // Use the loudest stream as the app's level when its streams differ.
+  readonly property int volumePercent: Math.round(100 * (playerStreams.length > 0
+    ? Math.max(...playerStreams.map(stream => stream.audio.volume))
+    : (player?.volume ?? 0)))
   readonly property bool canShuffle: !!player?.shuffleSupported && !!player?.canControl
   readonly property bool canRepeat: !!player?.loopSupported && !!player?.canControl
 
@@ -578,8 +588,45 @@ Panel {
       + Commons.I18n.formatNumber(remainder)
   }
 
-  function adjustVolume(delta) {
-    if (canVolume) player.volume = Math.max(0, Math.min(1, player.volume + delta))
+  function isPlaybackStream(node) {
+    if (!node?.isStream) return false
+    // Match Omarchy's audio pane, including versions exposing a string type.
+    return node.isSink || String(node.type).includes("Output")
+      || String(node.type) === "AudioOutStream"
+  }
+
+  function volumeAppKey(name) {
+    return String(name ?? "").toLowerCase().replace(/\.desktop$/, "")
+      .replace(/[^a-z0-9]/g, "")
+  }
+
+  function streamsForPlayer(sourcePlayer, streams) {
+    if (!sourcePlayer) return []
+
+    const busId = sourcePlayer.dbusName.split(".")[3]
+    const appKeys = [sourcePlayer.desktopEntry, sourcePlayer.identity, busId]
+      .map(volumeAppKey).filter(key => key)
+    return streams.filter(node => {
+      // PipeWire properties are available only while the node is bound.
+      if (!node.ready || !node.audio) return false
+      const props = node.properties ?? {}
+      return [props["application.id"], props["application.name"],
+        props["application.process.binary"], node.name]
+        .some(name => appKeys.includes(volumeAppKey(name)))
+    })
+  }
+
+  PwObjectTracker { objects: root.playbackStreams }
+
+  function adjustVolume(step) {
+    if (!canVolume) return
+
+    const volume = Math.max(0, Math.min(volumeLimit, volumePercent + step)) / 100
+    if (playerStreams.length > 0) {
+      playerStreams.forEach(stream => { stream.audio.volume = volume })
+    } else {
+      player.volume = volume
+    }
   }
 
   function toggleShuffle() {
@@ -787,7 +834,7 @@ Panel {
             return
           }
           if (event.text === "-" || event.text === "+" || event.text === "=") {
-            root.adjustVolume(event.text === "-" ? -0.05 : 0.05)
+            root.adjustVolume(event.text === "-" ? -5 : 5)
             return
           }
           if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
@@ -986,21 +1033,21 @@ Panel {
           Control {
             visible: root.canVolume
             text: "−"
-            enabled: root.player?.volume > 0
-            onClicked: root.adjustVolume(-0.05)
+            enabled: root.volumePercent > 0
+            onClicked: root.adjustVolume(-5)
           }
           Control {
             visible: root.canVolume
             text: "+"
-            enabled: root.player?.volume < 1
-            onClicked: root.adjustVolume(0.05)
+            enabled: root.volumePercent < root.volumeLimit
+            onClicked: root.adjustVolume(5)
           }
         }
 
         Label {
           visible: root.canVolume
           text: root.canVolume ? strings.t("volume")
-            .arg(Commons.I18n.formatNumber(Math.round(root.player.volume * 100))) : ""
+            .arg(Commons.I18n.formatNumber(root.volumePercent)) : ""
         }
 
         Label {

@@ -377,6 +377,7 @@ Panel {
       spotifyNotice("spotifyNoTrack")
       return
     }
+    if (spotifyLiked === null && !spotifyNeedsSetup) return
     runSpotifyLibrary("toggle")
   }
 
@@ -1114,14 +1115,22 @@ Panel {
           Control {
             visible: root.spotifySelected
             enabled: !!root.spotifyTrack && !spotifyLibrary.running
+              && !spotifyAuthorization.running
+              && (root.spotifyNeedsSetup || root.spotifyLiked !== null)
             selected: root.spotifyLiked === true
             text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
-              : selected ? "spotifyLiked" : root.spotifyLiked === false
-              ? "spotifyLike" : "spotifyToggle")
+              : selected ? "spotifyLiked" : "spotifyLike")
+            width: root.spotifyNeedsSetup ? implicitWidth
+              : Math.max(implicitWidth, alternateLikeLabel.implicitWidth)
             onClicked: {
               if (root.spotifyNeedsSetup) root.startSpotifySetup()
               else root.toggleSpotifyTrack()
             }
+          }
+          Control {
+            id: alternateLikeLabel
+            visible: false
+            text: strings.t(root.spotifyLiked === true ? "spotifyLike" : "spotifyLiked")
           }
           Control {
             visible: root.spotifySelected && !root.spotifyNeedsSetup

@@ -5,4 +5,7 @@
 (A) 2026-12-03 add `m` as a keybind to toggle the system mute on and off #feat @feat
 (A) 2026-12-03 allow application volume to increase to 150% just as it does in the Omarchy audio pane opened via SUPER CTRL A #fix @fix
 (B) 2026-12-03 make switching monitors close the widget just as switching workspaces does #fix @fix
-(A) 2026-12-03 make icons more robust by using website favicons from tabs playing media for even more clarity #fix @fix
+(C) 2026-12-03 add version number (based on release of currently installed plugin) to be displayed when the widget is open and also show an icon when an update is available checking only every 4 hours if connected to the network #feat @feat
+(A) 2026-12-03 make the widget maintain a stable size/location when opened so that switching between media sources does not move or resize the window #fix @fix
+(A) 2026-12-03 fix brave appearing in media sources when a media source closes if possible #fix @fix
+(B) 2026-12-03 add visualizer or something more to fill in some of the empty space in the opened widget #feat @feat

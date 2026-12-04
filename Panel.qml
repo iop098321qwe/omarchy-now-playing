@@ -1117,6 +1117,66 @@ Panel {
             .arg(Commons.I18n.formatNumber(root.volumePercent))
         }
 
+        RowLayout {
+          Layout.fillWidth: true
+          visible: !!root.player
+          opacity: root.canVolume ? 1 : 0
+          spacing: Style.space(6)
+
+          Label {
+            text: "(−)"
+            font.pixelSize: Style.font.caption
+          }
+
+          Rectangle {
+            id: volumeTrack
+            Layout.fillWidth: true
+            implicitHeight: Style.space(8)
+            radius: height / 2
+            color: Qt.alpha(root.foreground, 0.2)
+
+            readonly property real fullWidth: width * 100 / root.volumeLimit
+            readonly property real fillWidth: width
+              * Math.max(0, Math.min(root.volumePercent, root.volumeLimit))
+              / root.volumeLimit
+
+            Rectangle {
+              anchors.left: parent.left
+              width: Math.min(volumeTrack.fullWidth, volumeTrack.fillWidth)
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.accent
+            }
+
+            Rectangle {
+              anchors.left: parent.left
+              anchors.leftMargin: volumeTrack.fullWidth
+              width: Math.max(0, volumeTrack.fillWidth - volumeTrack.fullWidth)
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.urgent
+            }
+
+            Rectangle {
+              visible: root.volumeLimit > 100
+              anchors.left: parent.left
+              anchors.leftMargin: volumeTrack.fullWidth - width / 2
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(3)
+              height: parent.height + Style.space(4)
+              radius: width / 2
+              color: root.foreground
+              border.color: Commons.Color.popups.background
+              border.width: 1
+            }
+          }
+
+          Label {
+            text: "(+)"
+            font.pixelSize: Style.font.caption
+          }
+        }
+
         // Optional actions can wrap without shifting the shared controls.
         Flow {
           Layout.fillWidth: true

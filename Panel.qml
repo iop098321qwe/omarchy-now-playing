@@ -377,6 +377,7 @@ Panel {
       spotifyNotice("spotifyNoTrack")
       return
     }
+    if (spotifyLiked === null && !spotifyNeedsSetup) return
     runSpotifyLibrary("toggle")
   }
 
@@ -515,7 +516,7 @@ Panel {
   FloatingWindow {
     id: spotifySetupWindow
     visible: false
-    title: strings.t("spotifySetupButton")
+    title: strings.t("spotifySetupTitle")
     color: Commons.Color.popups.background
     implicitWidth: Style.space(435)
     implicitHeight: setupForm.implicitHeight + Style.space(32)
@@ -537,7 +538,7 @@ Panel {
         Keys.onEscapePressed: spotifySetupWindow.visible = false
 
         Label {
-          text: strings.t("spotifySetupButton")
+          text: strings.t("spotifySetupTitle")
           font.bold: true
         }
 
@@ -833,6 +834,15 @@ Panel {
             return
         }
 
+        const alt = modifiers === Qt.AltModifier
+        if ((modifiers === Qt.NoModifier || shifted || alt)
+            && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+          const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
+          const seconds = alt ? 60 : shifted ? 15 : 5
+          if (root.canSeek) root.player.seek(direction * seconds)
+          return
+        }
+
         if (modifiers === Qt.NoModifier || shifted) {
           if (event.text === "?") {
             if (!event.isAutoRepeat) root.hintsVisible = !root.hintsVisible
@@ -844,11 +854,6 @@ Panel {
           }
           if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchPanel(shifted || event.key === Qt.Key_Backtab ? -1 : 1)
-            return
-          }
-          if (event.key === Qt.Key_H || event.key === Qt.Key_L) {
-            const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
-            if (root.canSeek) root.player.seek(direction * (shifted ? 15 : 5))
             return
           }
           if (event.key === Qt.Key_J || event.key === Qt.Key_K) {
@@ -967,12 +972,12 @@ Panel {
           }
           Control {
             visible: root.players.length > 1
-            text: "↑"
+            text: strings.t("previousPlayer")
             onClicked: root.cyclePlayer(-1)
           }
           Control {
             visible: root.players.length > 1
-            text: "↓"
+            text: strings.t("nextPlayer")
             onClicked: root.cyclePlayer(1)
           }
         }
@@ -983,27 +988,74 @@ Panel {
             : root.player?.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped")
         }
 
-        Rectangle {
+        RowLayout {
           Layout.fillWidth: true
-          implicitHeight: Style.space(8)
           visible: !!root.player
-          opacity: root.length > 0 && root.player?.positionSupported ? 1 : 0
-          enabled: opacity > 0
-          radius: height / 2
-          color: Qt.alpha(root.foreground, 0.2)
+          spacing: Style.space(6)
+          readonly property bool showTimeline:
+            root.length > 0 && !!root.player?.positionSupported
+          readonly property bool showSeekHints: showTimeline && root.canSeek
 
-          Rectangle {
-            width: root.length > 0 ? parent.width * Math.min(1, root.position / root.length) : 0
-            height: parent.height
-            radius: parent.radius
-            color: Commons.Color.accent
+          Label {
+            text: "(h/H)"
+            font.pixelSize: Style.font.caption
+            opacity: parent.showSeekHints ? 1 : 0
+
+            HoverHandler { id: seekHHover }
+            PanelToolTip {
+              visible: parent.opacity > 0 && seekHHover.hovered
+              text: strings.t(Commons.I18n.rightToLeft ? "seekForward" : "seekBack")
+                .arg("h").arg("H")
+            }
           }
 
-          MouseArea {
-            anchors.fill: parent
-            enabled: root.canSeek
-            cursorShape: Qt.PointingHandCursor
-            onClicked: mouse => { root.player.position = root.length * mouse.x / width }
+          Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: Style.space(8)
+            opacity: parent.showTimeline ? 1 : 0
+            enabled: opacity > 0
+            radius: height / 2
+            color: Qt.alpha(root.foreground, 0.2)
+
+            Rectangle {
+              width: root.length > 0
+                ? parent.width * Math.min(1, root.position / root.length) : 0
+              height: parent.height
+              radius: parent.radius
+              gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop {
+                  position: 0
+                  color: Qt.alpha(Commons.Color.accent, 0.55)
+                }
+                GradientStop {
+                  position: 1
+                  color: Commons.Color.accent
+                }
+              }
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              enabled: root.canSeek
+              cursorShape: Qt.PointingHandCursor
+              onClicked: mouse => {
+                root.player.position = root.length * mouse.x / width
+              }
+            }
+          }
+
+          Label {
+            text: "(l/L)"
+            font.pixelSize: Style.font.caption
+            opacity: parent.showSeekHints ? 1 : 0
+
+            HoverHandler { id: seekLHover }
+            PanelToolTip {
+              visible: parent.opacity > 0 && seekLHover.hovered
+              text: strings.t(Commons.I18n.rightToLeft ? "seekBack" : "seekForward")
+                .arg("l").arg("L")
+            }
           }
         }
 
@@ -1065,6 +1117,66 @@ Panel {
             .arg(Commons.I18n.formatNumber(root.volumePercent))
         }
 
+        RowLayout {
+          Layout.fillWidth: true
+          visible: !!root.player
+          opacity: root.canVolume ? 1 : 0
+          spacing: Style.space(6)
+
+          Label {
+            text: "(−)"
+            font.pixelSize: Style.font.caption
+          }
+
+          Rectangle {
+            id: volumeTrack
+            Layout.fillWidth: true
+            implicitHeight: Style.space(8)
+            radius: height / 2
+            color: Qt.alpha(root.foreground, 0.2)
+
+            readonly property real fullWidth: width * 100 / root.volumeLimit
+            readonly property real fillWidth: width
+              * Math.max(0, Math.min(root.volumePercent, root.volumeLimit))
+              / root.volumeLimit
+
+            Rectangle {
+              anchors.left: parent.left
+              width: Math.min(volumeTrack.fullWidth, volumeTrack.fillWidth)
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.accent
+            }
+
+            Rectangle {
+              anchors.left: parent.left
+              anchors.leftMargin: volumeTrack.fullWidth
+              width: Math.max(0, volumeTrack.fillWidth - volumeTrack.fullWidth)
+              height: parent.height
+              radius: parent.radius
+              color: Commons.Color.urgent
+            }
+
+            Rectangle {
+              visible: root.volumeLimit > 100
+              anchors.left: parent.left
+              anchors.leftMargin: volumeTrack.fullWidth - width / 2
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(3)
+              height: parent.height + Style.space(4)
+              radius: width / 2
+              color: root.foreground
+              border.color: Commons.Color.popups.background
+              border.width: 1
+            }
+          }
+
+          Label {
+            text: "(+)"
+            font.pixelSize: Style.font.caption
+          }
+        }
+
         // Optional actions can wrap without shifting the shared controls.
         Flow {
           Layout.fillWidth: true
@@ -1079,14 +1191,22 @@ Panel {
           Control {
             visible: root.spotifySelected
             enabled: !!root.spotifyTrack && !spotifyLibrary.running
+              && !spotifyAuthorization.running
+              && (root.spotifyNeedsSetup || root.spotifyLiked !== null)
             selected: root.spotifyLiked === true
             text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
-              : selected ? "spotifyLiked" : root.spotifyLiked === false
-              ? "spotifyLike" : "spotifyToggle")
+              : selected ? "spotifyLiked" : "spotifyLike")
+            width: root.spotifyNeedsSetup ? implicitWidth
+              : Math.max(implicitWidth, alternateLikeLabel.implicitWidth)
             onClicked: {
               if (root.spotifyNeedsSetup) root.startSpotifySetup()
               else root.toggleSpotifyTrack()
             }
+          }
+          Control {
+            id: alternateLikeLabel
+            visible: false
+            text: strings.t(root.spotifyLiked === true ? "spotifyLike" : "spotifyLiked")
           }
           Control {
             visible: root.spotifySelected && !root.spotifyNeedsSetup

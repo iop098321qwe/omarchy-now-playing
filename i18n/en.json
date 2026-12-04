@@ -1,7 +1,7 @@
 {
   "empty": "No media player",
   "untitled": "Untitled track",
-  "player": "Player %1 of %2: %3",
+  "player": "Player %1 of %2:",
   "playing": "Playing",
   "paused": "Paused",
   "stopped": "Stopped",

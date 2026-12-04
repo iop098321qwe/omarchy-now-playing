@@ -934,12 +934,33 @@ Panel {
           Layout.fillWidth: true
           visible: !!root.player
           Label {
-            Layout.fillWidth: true
-            elide: Text.ElideRight
             text: root.player ? strings.t("player")
               .arg(Commons.I18n.formatNumber(root.players.indexOf(root.player) + 1))
-              .arg(Commons.I18n.formatNumber(root.players.length))
-              .arg(root.player.identity.slice(0, 128)) : ""
+              .arg(Commons.I18n.formatNumber(root.players.length)) : ""
+          }
+          Item {
+            implicitWidth: Style.space(16)
+            implicitHeight: implicitWidth
+
+            Image {
+              id: panelPlayerIcon
+              anchors.fill: parent
+              source: root.opened ? playbackIcon.shownSource : ""
+              fillMode: Image.PreserveAspectFit
+              sourceSize.width: width * 2
+              sourceSize.height: height * 2
+            }
+            Label {
+              anchors.centerIn: parent
+              visible: panelPlayerIcon.status !== Image.Ready
+              text: "󰝚"
+            }
+          }
+          Label {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: root.player?.identity.slice(0, 128) ?? ""
           }
           Control {
             visible: root.players.length > 1

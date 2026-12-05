@@ -10,8 +10,9 @@ If the panel shows a different app, try
 
 Playback commands depend on the selected player's capabilities. For
 example, a live stream may play and pause without supporting seeking.
-If **Open** is disabled, Now Playing could not identify a unique window for
-the player. You can still use the playback commands that the player exposes.
+If the external-link button marked **o** is disabled, Now Playing could not
+identify a unique window for the player. You can still use the playback
+commands that the player exposes.
 
 ## The bar shows a generic icon
 

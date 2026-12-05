@@ -27,6 +27,7 @@ Panel {
   property string spotifyNoticeKey: ""
   property var spotifyLiked: null
   property bool spotifyNeedsSetup: false
+  property bool spotifyConnected: false
   property string spotifySetupFeedback: ""
   property bool spotifyStatusPending: false
   property string spotifyTogglePending: ""
@@ -795,6 +796,7 @@ Panel {
       if (connected) {
         spotifySetupWindow.visible = false
         root.spotifyNeedsSetup = false
+        root.spotifyConnected = true
         root.spotifyQueueUnavailable = false
         root.spotifyQueueSnapshot = null
         root.scheduleSpotifyStatus()
@@ -811,8 +813,9 @@ Panel {
     onExited: function(code, status) {
       Qt.callLater(root.flushSpotifyRequests)
       root.spotifyNeedsSetup = status === 0 && code === 3
-      if (track !== root.spotifyTrack) return
       const confirmed = status === 0 && (code === 0 || code === 4)
+      if (confirmed || root.spotifyNeedsSetup) root.spotifyConnected = confirmed
+      if (track !== root.spotifyTrack) return
       root.spotifyLiked = confirmed ? code === 0 : null
       if (action === "toggle") {
         if (root.spotifyNeedsSetup && root.opened) {
@@ -1611,9 +1614,10 @@ Panel {
           Layout.fillWidth: true
           visible: !!root.player
           Label {
-            text: root.player ? strings.t("player")
+            text: root.players.length <= 1 ? strings.t("player")
+              : strings.t("playerCount")
               .arg(Commons.I18n.formatNumber(root.players.indexOf(root.player) + 1))
-              .arg(Commons.I18n.formatNumber(root.players.length)) : ""
+              .arg(Commons.I18n.formatNumber(root.players.length))
           }
           Item {
             implicitWidth: Style.space(16)
@@ -1641,25 +1645,25 @@ Panel {
           }
           Control {
             enabled: !!root.playerWindowAddress
-            text: strings.t("openApp")
+            iconText: "󰏌"
+            text: "o"
+            tooltipText: strings.t("help.focusApp")
             onClicked: root.focusPlayerApp()
           }
           Control {
             visible: root.players.length > 1
-            text: strings.t("previousPlayer")
+            iconText: "↑"
+            text: "K"
+            tooltipText: strings.t("help.previousPlayer")
             onClicked: root.cyclePlayer(-1)
           }
           Control {
             visible: root.players.length > 1
-            text: strings.t("nextPlayer")
+            iconText: "↓"
+            text: "J"
+            tooltipText: strings.t("help.nextPlayer")
             onClicked: root.cyclePlayer(1)
           }
-        }
-
-        Label {
-          visible: !!root.player
-          text: strings.t(root.playing ? "playing"
-            : root.player?.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped")
         }
 
         RowLayout {
@@ -1668,19 +1672,11 @@ Panel {
           spacing: Style.space(6)
           readonly property bool showTimeline:
             root.length > 0 && !!root.player?.positionSupported
-          readonly property bool showSeekHints: showTimeline && root.canSeek
 
           Label {
-            text: "(h/H)"
+            text: root.time(root.position)
             font.pixelSize: Style.font.caption
-            opacity: parent.showSeekHints ? 1 : 0
-
-            HoverHandler { id: seekHHover }
-            PanelToolTip {
-              visible: parent.opacity > 0 && seekHHover.hovered
-              text: strings.t(Commons.I18n.rightToLeft ? "seekForward" : "seekBack")
-                .arg("h").arg("H")
-            }
+            opacity: root.player?.positionSupported ? 1 : 0
           }
 
           Rectangle {
@@ -1720,83 +1716,63 @@ Panel {
           }
 
           Label {
-            text: "(l/L)"
+            text: root.time(root.length)
             font.pixelSize: Style.font.caption
-            opacity: parent.showSeekHints ? 1 : 0
-
-            HoverHandler { id: seekLHover }
-            PanelToolTip {
-              visible: parent.opacity > 0 && seekLHover.hovered
-              text: strings.t(Commons.I18n.rightToLeft ? "seekBack" : "seekForward")
-                .arg("l").arg("L")
-            }
+            opacity: parent.showTimeline ? 1 : 0
           }
         }
 
-        Label {
+        Flickable {
           visible: !!root.player
-          opacity: root.player?.positionSupported ? 1 : 0
-          text: root.length > 0 ? strings.t("time").arg(root.time(root.position)).arg(root.time(root.length))
-            : root.time(root.position)
-        }
-
-        Flow {
           Layout.fillWidth: true
-          spacing: Style.space(5)
+          implicitHeight: playbackControls.implicitHeight
+          contentWidth: Math.max(width, playbackControls.implicitWidth)
+          contentHeight: height
+          flickableDirection: Flickable.HorizontalFlick
+          boundsBehavior: Flickable.StopAtBounds
+          interactive: contentWidth > width
+          clip: interactive
 
-          Control {
-            visible: !!root.player
-            text: strings.t("previous")
-            enabled: !!root.player?.canGoPrevious
-            onClicked: root.transport("previous")
-          }
-          Control {
-            visible: !!root.player
-            text: strings.t(root.playing ? "pause" : "play")
-            width: Math.max(implicitWidth, alternatePlaybackLabel.implicitWidth)
-            enabled: root.canToggle
-            onClicked: root.transport("playPause")
-          }
-          Control {
-            id: alternatePlaybackLabel
-            visible: false
-            text: strings.t(root.playing ? "play" : "pause")
-          }
           Row {
+            id: playbackControls
+            anchors.horizontalCenter: parent.horizontalCenter
             spacing: Style.space(5)
 
             Control {
-              visible: !!root.player
-              text: strings.t("next")
-              enabled: !!root.player?.canGoNext
-              onClicked: root.transport("next")
+              iconText: Commons.I18n.rightToLeft ? "󰒭" : "󰒮"
+              text: "k"
+              tooltipText: strings.t("previous")
+              enabled: !!root.player?.canGoPrevious
+              onClicked: root.transport("previous")
+            }
+
+            Control {
+              iconText: root.playing ? "󰏤" : "󰐊"
+              text: "␣"
+              tooltipText: strings.t(root.playing ? "pause" : "play")
+              width: Math.max(implicitWidth, alternatePlaybackLabel.implicitWidth)
+              enabled: root.canToggle
+              onClicked: root.transport("playPause")
             }
             Control {
-              enabled: !!root.systemOutput?.audio
-              selected: root.systemOutput?.audio?.muted ?? false
-              text: strings.t(selected ? "systemUnmute" : "systemMute")
-              onClicked: root.toggleSystemMute()
+              id: alternatePlaybackLabel
+              visible: false
+              iconText: root.playing ? "󰐊" : "󰏤"
+              text: "␣"
             }
-            Row {
-              spacing: Style.space(5)
-              opacity: root.canVolume ? 1 : 0
-              enabled: root.canVolume
 
-              Control {
-                text: "−"
-                enabled: root.volumePercent > 0
-                onClicked: root.adjustVolume(-5)
-              }
-              Control {
-                text: "+"
-                enabled: root.volumePercent < root.volumeLimit
-                onClicked: root.adjustVolume(5)
-              }
+            Control {
+              iconText: Commons.I18n.rightToLeft ? "󰒮" : "󰒭"
+              text: "j"
+              tooltipText: strings.t("next")
+              enabled: !!root.player?.canGoNext
+              onClicked: root.transport("next")
             }
           }
         }
 
         Label {
+          Layout.alignment: Qt.AlignHCenter
           visible: !!root.player
           opacity: root.canVolume ? 1 : 0
           text: strings.t("volume")
@@ -1807,11 +1783,15 @@ Panel {
           Layout.fillWidth: true
           visible: !!root.player
           opacity: root.canVolume ? 1 : 0
+          enabled: root.canVolume
           spacing: Style.space(6)
 
-          Label {
-            text: "(−)"
-            font.pixelSize: Style.font.caption
+          Control {
+            iconText: "−"
+            verticalPadding: Style.space(2)
+            tooltipText: strings.t("help.lowerVolume")
+            enabled: root.volumePercent > 0
+            onClicked: root.adjustVolume(-5)
           }
 
           Rectangle {
@@ -1857,54 +1837,89 @@ Panel {
             }
           }
 
-          Label {
-            text: "(+)"
-            font.pixelSize: Style.font.caption
+          Control {
+            iconText: "+"
+            verticalPadding: Style.space(2)
+            tooltipText: strings.t("help.raiseVolume")
+            enabled: root.volumePercent < root.volumeLimit
+            onClicked: root.adjustVolume(5)
           }
         }
 
-        // Optional actions can wrap without shifting the shared controls.
-        Flow {
+        GridLayout {
           Layout.fillWidth: true
-          spacing: Style.space(5)
-          visible: root.canShuffle || root.canRepeat || root.spotifySelected
+          columns: root.spotifySelected
+            && playerActions.implicitWidth + columnSpacing
+              + spotifyConnection.implicitWidth > width ? 1 : 2
+          columnSpacing: Style.space(16)
+          rowSpacing: Style.space(5)
 
-          Control {
-            visible: root.canShuffle
-            text: strings.t(root.player?.shuffle ? "shuffleOn" : "shuffleOff")
-            onClicked: root.toggleShuffle()
-          }
-          Control {
-            visible: root.canRepeat
-            text: strings.t(root.player?.loopState === MprisLoopState.Track ? "repeatTrack"
-              : root.player?.loopState === MprisLoopState.Playlist ? "repeatPlaylist" : "repeatOff")
-            onClicked: root.cycleRepeat()
-          }
-          Control {
-            visible: root.spotifySelected
-            enabled: !!root.spotifyTrack && !root.spotifyTogglePending
-              && !(spotifyLibrary.running && spotifyLibrary.action === "toggle")
-              && !spotifyAuthorization.running
-            dimmed: !root.spotifyNeedsSetup && root.spotifyLiked === null
-            selected: root.spotifyLiked === true
-            text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
-              : selected ? "spotifyLiked" : "spotifyLike")
-            width: root.spotifyNeedsSetup ? implicitWidth
-              : Math.max(implicitWidth, alternateLikeLabel.implicitWidth)
-            onClicked: {
-              if (root.spotifyNeedsSetup) root.startSpotifySetup()
-              else root.toggleSpotifyTrack()
+          Row {
+            id: playerActions
+            spacing: Style.space(5)
+
+            Control {
+              enabled: !!root.systemOutput?.audio
+              selected: root.systemOutput?.audio?.muted ?? false
+              iconText: selected ? "󰝟" : "󰕾"
+              text: "m"
+              tooltipText: strings.t(selected ? "systemUnmute" : "systemMute")
+              onClicked: root.toggleSystemMute()
+            }
+            Control {
+              visible: root.canShuffle
+              selected: root.player?.shuffle ?? false
+              iconText: selected ? "󰒝" : "󰒞"
+              text: "s"
+              tooltipText: strings.t(selected ? "shuffleOn" : "shuffleOff")
+              onClicked: root.toggleShuffle()
+            }
+            Control {
+              visible: root.canRepeat
+              readonly property bool track: root.player?.loopState === MprisLoopState.Track
+              selected: track || root.player?.loopState === MprisLoopState.Playlist
+              iconText: track ? "󰑘" : selected ? "󰑖" : "󰑗"
+              text: "r"
+              tooltipText: strings.t(track ? "repeatTrack"
+                : selected ? "repeatPlaylist" : "repeatOff")
+              onClicked: root.cycleRepeat()
+            }
+            Control {
+              visible: root.spotifySelected && !root.spotifyNeedsSetup
+              enabled: !!root.spotifyTrack && !root.spotifyTogglePending
+                && !(spotifyLibrary.running && spotifyLibrary.action === "toggle")
+                && !spotifyAuthorization.running
+              dimmed: root.spotifyLiked === null
+              selected: root.spotifyLiked === true
+              iconText: selected ? "󰋑" : "󰋕"
+              text: "a"
+              tooltipText: strings.t(selected ? "spotifyLiked" : "spotifyLike")
+              width: Math.max(implicitWidth, alternateLikeLabel.implicitWidth)
+              onClicked: root.toggleSpotifyTrack()
+            }
+            Control {
+              id: alternateLikeLabel
+              visible: false
+              iconText: root.spotifyLiked === true ? "󰋕" : "󰋑"
+              text: "a"
             }
           }
-          Control {
-            id: alternateLikeLabel
-            visible: false
-            text: strings.t(root.spotifyLiked === true ? "spotifyLike" : "spotifyLiked")
-          }
-          Control {
-            visible: root.spotifySelected && !root.spotifyNeedsSetup
-            text: strings.t("spotifySetupButton")
-            onClicked: root.startSpotifySetup()
+
+          Item {
+            id: spotifyConnection
+            visible: root.spotifySelected
+            Layout.fillWidth: true
+            implicitWidth: spotifyConnectionButton.implicitWidth
+            implicitHeight: spotifyConnectionButton.implicitHeight
+
+            Control {
+              id: spotifyConnectionButton
+              anchors.right: parent.right
+              width: Math.min(implicitWidth, parent.width)
+              text: strings.t(root.spotifyConnected ? "spotifyReconnectButton"
+                : "spotifySetupButton")
+              onClicked: root.startSpotifySetup()
+            }
           }
         }
       }
@@ -2129,5 +2144,8 @@ Panel {
     bordered: true
     foreground: root.foreground
     opacity: enabled && !dimmed ? 1 : 0.45
+    Accessible.role: Accessible.Button
+    Accessible.name: tooltipText || text
+    Accessible.onPressAction: if (enabled) clicked()
   }
 }

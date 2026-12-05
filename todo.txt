@@ -1,1 +1,0 @@
-(C) 2026-12-03 add version number (based on release of currently installed plugin) to be displayed when the widget is open and also show an icon when an update is available checking only every 4 hours if connected to the network #feat @feat

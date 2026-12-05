@@ -13,3 +13,4 @@ x 2026-12-04 2026-12-03 make the help keybinds that are shown with '?' much more
 x 2026-12-04 2026-12-04 show some of the 'queue' from Spotify in the widget when open, and assign number keybinds to them to skip to those songs. Maybe start by showing only the next 5 in the queue if it is available. #feat @feat
 x 2026-12-05 2026-12-04 overhaul the documentation and use guides to be more thorough, informative, not over-written, and professional. The README should be an introduction. Focus changes on the docs on zensical docs building, and work to make the zensical docs more segmented, organized, and information. #docs @docs
 x 2026-12-05 2026-12-03 make clickable buttons more obvious within the widget with highlighting and/or button borders #fix @fix
+x 2026-12-05 2026-12-03 add visualizer or something more to fill in some of the empty space in the opened widget, moving the carousel wheel to the left, and the visualizer to the right of it #feat @feat

@@ -1,4 +1,4 @@
-"""Authorize Spotify, read the queue, and manage Liked Songs."""
+"""Authorize Spotify and manage playback, Liked Songs, and playlists."""
 
 import argparse
 import base64
@@ -23,6 +23,12 @@ ACCOUNTS = "https://accounts.spotify.com"
 API = "https://api.spotify.com/v1"
 QUEUE_SCOPE = "user-read-playback-state"
 QUEUE_LIMIT = 20
+PLAYLIST_SCOPES = (
+    "user-read-private playlist-read-private "
+    "playlist-modify-private playlist-modify-public"
+)
+PLAYLIST_PAGE_SIZE = 50
+PLAYLIST_PAGE_LIMIT = 40
 SETUP_DOCS = "https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/"
 DASHBOARD = "https://developer.spotify.com/dashboard"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -39,11 +45,14 @@ def token_request(**parameters):
         return json.loads(response.read(65536))
 
 
-def store_authorization(client_id, refresh_token):
+def store_authorization(client_id, refresh_token, scope):
     with tempfile.NamedTemporaryFile(dir=TOKEN.parent, mode="w", delete=False) as file:
         temporary = Path(file.name)
         try:
-            json.dump({"client_id": client_id, "refresh_token": refresh_token}, file)
+            json.dump({
+                "client_id": client_id, "refresh_token": refresh_token,
+                "scope": scope,
+            }, file)
             file.close()
             temporary.replace(TOKEN)
         finally:
@@ -80,7 +89,9 @@ def authorize(client_id):
         "client_id": client_id,
         "response_type": "code",
         "redirect_uri": REDIRECT,
-        "scope": f"user-library-read user-library-modify {QUEUE_SCOPE}",
+        "scope": (
+            f"user-library-read user-library-modify {QUEUE_SCOPE} {PLAYLIST_SCOPES}"
+        ),
         "state": state,
         "code_challenge_method": "S256",
         "code_challenge": challenge.rstrip(b"=").decode(),
@@ -100,11 +111,11 @@ def authorize(client_id):
         grant_type="authorization_code", code=result["code"][0],
         redirect_uri=REDIRECT, client_id=client_id, code_verifier=verifier,
     )
-    store_authorization(client_id, tokens["refresh_token"])
+    store_authorization(client_id, tokens["refresh_token"], tokens.get("scope", ""))
     print("Spotify authorization saved.")
 
 
-def access_token():
+def access_token(required_scopes=""):
     credentials = json.loads(TOKEN.read_text())
     client_id = credentials["client_id"]
     refresh = credentials["refresh_token"]
@@ -116,8 +127,12 @@ def access_token():
         if error.code == 400 and json.loads(error.read(4096)).get("error") == "invalid_grant":
             raise AuthorizationRequired from error
         raise
-    if tokens.get("refresh_token", refresh) != refresh:
-        store_authorization(client_id, tokens["refresh_token"])
+    scope = tokens.get("scope", credentials.get("scope", ""))
+    next_refresh = tokens.get("refresh_token", refresh)
+    if next_refresh != refresh or scope != credentials.get("scope", ""):
+        store_authorization(client_id, next_refresh, scope)
+    if not set(required_scopes.split()).issubset(scope.split()):
+        raise AuthorizationRequired
     return tokens["access_token"]
 
 
@@ -165,14 +180,41 @@ def library_status(track, toggle):
     return not liked
 
 
+def spotify_json(path, headers, body=None):
+    request = Request(f"{API}/{path}", headers=headers, data=body)
+    with urlopen(request, timeout=10) as response:
+        return json.loads(response.read(1024 * 1024))
+
+
+def owned_playlists(headers):
+    account = spotify_json("me", headers)["id"]
+    playlists = {}
+    for page in range(PLAYLIST_PAGE_LIMIT):
+        query = urlencode({
+            "limit": PLAYLIST_PAGE_SIZE, "offset": page * PLAYLIST_PAGE_SIZE,
+        })
+        data = spotify_json(f"me/playlists?{query}", headers)
+        for entry in data["items"][:PLAYLIST_PAGE_SIZE]:
+            if not entry or entry["owner"]["id"] != account:
+                continue
+            playlist = entry["id"]
+            if re.fullmatch(r"[A-Za-z0-9]{22}", playlist):
+                playlists[playlist] = {"id": playlist, "name": entry["name"][:256]}
+        if not data["next"]:
+            break
+    return list(playlists.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=(
         "authorize", "setup", "client-id", "status", "toggle", "queue",
+        "playlists", "playlist-add",
     ))
     parser.add_argument("id", nargs="?")
+    parser.add_argument("playlist", nargs="?")
     args = parser.parse_args()
-    if args.action in ("setup", "client-id", "queue"):
+    if args.action in ("setup", "client-id", "queue", "playlists"):
         if args.id is not None:
             parser.error(f"{args.action} does not take a Spotify ID.")
     elif not args.id:
@@ -180,7 +222,14 @@ def main():
     length = 32 if args.action == "authorize" else 22
     if args.id and not re.fullmatch(rf"[A-Za-z0-9]{{{length}}}", args.id):
         parser.error("Invalid Spotify ID.")
-    if args.action in ("status", "toggle", "queue") and not TOKEN.is_file():
+    playlist_action = args.action in ("playlists", "playlist-add")
+    if args.action == "playlist-add":
+        if not re.fullmatch(r"[A-Za-z0-9]{22}", args.playlist or ""):
+            parser.error("A valid Spotify playlist ID is required.")
+    elif args.playlist is not None:
+        parser.error(f"{args.action} does not take a playlist ID.")
+    needs_token = playlist_action or args.action in ("status", "toggle", "queue")
+    if needs_token and not TOKEN.is_file():
         return 3
 
     try:
@@ -200,6 +249,14 @@ def main():
                 authorize(args.id)
             elif args.action == "queue":
                 print(json.dumps(queue_status()))
+            elif playlist_action:
+                headers = {"Authorization": f"Bearer {access_token(PLAYLIST_SCOPES)}"}
+                if args.action == "playlists":
+                    print(json.dumps(owned_playlists(headers)))
+                else:
+                    headers["Content-Type"] = "application/json"
+                    body = json.dumps({"uris": [f"spotify:track:{args.id}"]}).encode()
+                    spotify_json(f"playlists/{args.playlist}/items", headers, body)
             else:
                 return 0 if library_status(args.id, args.action == "toggle") else 4
     except AuthorizationRequired:
@@ -210,7 +267,11 @@ def main():
             print(retry_after if retry_after.isdecimal() else "30")
             return 5
         print(f"Spotify request failed (HTTP {error.code}).")
-        return 3 if args.action in ("status", "toggle", "queue") and error.code in (401, 403) else 1
+        if needs_token and error.code == 401:
+            return 3
+        if needs_token and error.code == 403 and not playlist_action:
+            return 3
+        return 1
     except (OSError, URLError, ValueError, KeyError, TypeError,
             AttributeError, subprocess.SubprocessError) as error:
         print(f"Spotify operation failed ({type(error).__name__}).")

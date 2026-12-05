@@ -40,6 +40,7 @@
   "help.close": "Close Now Playing",
   "help.spotify": "Spotify",
   "help.spotifyLike": "Add or remove track from Liked Songs",
+  "help.spotifyPlaylist": "Add track to a playlist",
   "help.spotifySetup": "Set up Spotify",
   "spotifyLike": "(a) Like",
   "spotifyLiked": "(a) Liked",
@@ -56,5 +57,13 @@
   "spotifyAuthorizing": "Approve access in your browser.",
   "spotifySetupFailed": "Spotify setup failed.",
   "spotifyNoTrack": "No Spotify track.",
-  "spotifySaveFailed": "Spotify update failed."
+  "spotifySaveFailed": "Spotify update failed.",
+  "playlistTitle": "Add %1 to a playlist",
+  "playlistControls": "↑/↓ or j/k to select · Enter to add · Esc to cancel",
+  "playlistLoading": "Loading playlists…",
+  "playlistEmpty": "No owned Spotify playlists found.",
+  "playlistReconnect": "Reconnect Spotify with S to use playlists.",
+  "playlistAdded": "Added to playlist.",
+  "playlistLoadFailed": "Could not load Spotify playlists.",
+  "playlistAddFailed": "Spotify did not confirm the playlist addition."
 }

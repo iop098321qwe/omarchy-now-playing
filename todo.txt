@@ -2,4 +2,3 @@
 (B) 2026-12-03 make clickable buttons more obvious within the widget with highlighting #fix @fix
 (C) 2026-12-03 add version number (based on release of currently installed plugin) to be displayed when the widget is open and also show an icon when an update is available checking only every 4 hours if connected to the network #feat @feat
 (B) 2026-12-03 add visualizer or something more to fill in some of the empty space in the opened widget #feat @feat
-(A) 2026-12-04 overhaul the documentation and use guides to be more thorough, informative, not over-written, and professional. The README should be an introduction. Focus changes on the docs on zensical docs building, and work to make the zensical docs more segmented, organized, and information. #docs @docs

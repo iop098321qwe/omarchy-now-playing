@@ -105,9 +105,9 @@ or release automation.
   documentation: `type(scope): subject`. Omit the scope when it
   would merely repeat the subject.
 - Choose the type by impact: `feat` for a new capability, `fix` for
-  corrected behavior, `docs` for documentation, and `build` or `ci`
-  for tooling or pipeline changes. Do not relabel a change to make
-  it appear in the changelog.
+  corrected behavior, `docs` for user-facing documentation, `chore` for
+  `AGENTS.md` maintenance, and `build` or `ci` for tooling or pipeline
+  changes. Do not relabel a change to make it appear in the changelog.
 - Write the subject as a standalone release-note entry. Use an
   imperative verb and name the concrete outcome and affected area.
   Avoid vague entries like "update docs" or "fix bug".
@@ -139,6 +139,10 @@ or release automation.
   otherwise touch `todo.txt`. Only the user may modify it manually.
 - Verify behavior from the actual codebase before documenting or
   changing it.
+- In keyboard help, show unshifted letters in lowercase (`j`) and
+  shifted letters in uppercase (`J`). Spell out `Shift` for keys
+  without a case distinction (`Shift+Tab`), and keep other modifiers
+  explicit (`Alt+h`).
 - Keep `AGENTS.md` as instructions, not as a changelog, diary, or work
   log.
 - Do not add update notes, status logs, or change summaries to
@@ -180,7 +184,6 @@ or release automation.
 
 - After any code, config, or doc change, verify that `AGENTS.md` still
   matches the repository.
-- When `AGENTS.md` needs an update, make it in a separate `docs`
-  Conventional Commit such as `docs(agents): update repo instructions`.
-- Keep `AGENTS.md` out of mixed code commits whenever possible.
+- Commit `AGENTS.md` updates separately as `chore(agents)`. Use an
+  imperative subject that names the instruction being changed.
 - Remove stale instructions instead of appending historical notes.

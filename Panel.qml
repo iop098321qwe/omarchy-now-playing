@@ -1230,10 +1230,23 @@ Panel {
           id: spotifyWheel
           Layout.fillWidth: true
           // Keep the shared track and controls in place across sources.
-          implicitHeight: rowHeight * 3
+          implicitHeight: trackRows.implicitHeight
           clip: true
 
           readonly property real rowHeight: Style.space(40)
+          readonly property real columnGap: Style.space(12)
+          readonly property real trackWidth: waveform.visible
+            ? Math.min(width - columnGap - Style.space(72), titleWidth)
+            : width
+          readonly property real titleWidth: {
+            const widths = items.map((track, index) => {
+              const metrics = index === 1 ? currentTitleMetrics : queuedTitleMetrics
+              return (track?.title ?? "").split("\n").reduce((widest, line) =>
+                Math.max(widest, metrics.advanceWidth(line)), 0)
+            })
+            return Math.max(Style.space(80),
+              Math.ceil(Math.max(...widths)) + Style.space(4))
+          }
           readonly property var items: [
             root.spotifySelected ? root.spotifyPreviousItem : null,
             { title: root.title || strings.t(root.player ? "untitled" : "empty"),
@@ -1241,6 +1254,19 @@ Panel {
             root.spotifySelected ? root.spotifyQueueEntries[0] : null
           ]
           property real offset: 0
+
+          FontMetrics {
+            id: queuedTitleMetrics
+            font.family: root.bar?.fontFamily ?? Style.font.family
+            font.pixelSize: Style.font.subtitle
+          }
+
+          FontMetrics {
+            id: currentTitleMetrics
+            font.family: queuedTitleMetrics.font.family
+            font.pixelSize: queuedTitleMetrics.font.pixelSize
+            font.bold: true
+          }
 
           Connections {
             target: root
@@ -1264,43 +1290,261 @@ Panel {
             easing.type: Easing.OutCubic
           }
 
-          Repeater {
-            model: 3
+          Column {
+            id: trackRows
+            width: spotifyWheel.trackWidth
+            y: spotifyWheel.offset
 
-            delegate: Item {
-              id: wheelRow
-              required property int index
-              readonly property var track: spotifyWheel.items[index]
-              readonly property real distance: Math.min(1.5, Math.abs(
-                index - 1 + spotifyWheel.offset / height))
-              width: spotifyWheel.width
-              height: spotifyWheel.rowHeight
-              y: index * height + spotifyWheel.offset
-              opacity: 1 - 0.55 * distance
-              scale: 1 - 0.14 * distance
+            Repeater {
+              model: spotifyWheel.items.length
 
-              ColumnLayout {
-                anchors.centerIn: parent
-                width: parent.width - Style.space(16)
-                spacing: 0
+              delegate: Item {
+                id: wheelRow
+                required property int index
+                readonly property var track: spotifyWheel.items[index]
+                readonly property real distance: Math.min(1.5, Math.abs(
+                  index - 1 + spotifyWheel.offset / spotifyWheel.rowHeight))
+                width: trackRows.width
+                height: Math.max(spotifyWheel.rowHeight, trackText.implicitHeight)
+                opacity: 1 - 0.55 * distance
+                scale: 1 - 0.14 * distance
+                transformOrigin: Item.Left
 
-                Label {
-                  Layout.fillWidth: true
-                  horizontalAlignment: Text.AlignHCenter
-                  font.pixelSize: Style.font.subtitle
-                  font.bold: wheelRow.index === 1
-                  elide: Text.ElideRight
-                  textFormat: Text.PlainText
-                  text: wheelRow.track?.title ?? ""
+                Column {
+                  id: trackText
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width
+
+                  Label {
+                    width: parent.width
+                    font: wheelRow.index === 1
+                      ? currentTitleMetrics.font : queuedTitleMetrics.font
+                    wrapMode: Text.Wrap
+                    text: wheelRow.track?.title ?? ""
+                  }
+                  Label {
+                    width: parent.width
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                    text: wheelRow.track?.artist || " "
+                  }
                 }
-                Label {
-                  Layout.fillWidth: true
-                  horizontalAlignment: Text.AlignHCenter
-                  font.pixelSize: Style.font.caption
-                  elide: Text.ElideRight
-                  textFormat: Text.PlainText
-                  text: wheelRow.track?.artist || " "
+              }
+            }
+          }
+
+          Canvas {
+            id: waveform
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: visible
+              ? spotifyWheel.width - spotifyWheel.trackWidth
+                - spotifyWheel.columnGap
+              : 0
+            height: Style.space(108)
+            visible: !!root.player && parent.width >= Style.space(240)
+
+            readonly property bool active: visible && root.opened
+            readonly property color accent: Commons.Color.accent
+            readonly property color middleColor: offsetHue(accent, 0.055)
+            readonly property color outerColor: offsetHue(accent, -0.065)
+            readonly property real strokeWidth: Style.space(1.5)
+            readonly property int cycleDuration: Style.duration(3400)
+            readonly property var strandMotion: [
+              { waveSpan: 3.2, waveRate: 1, rippleSpan: 5.6, rippleRate: -2 },
+              { waveSpan: 4.4, waveRate: -2, rippleSpan: 7.2, rippleRate: -1 },
+              { waveSpan: 4, waveRate: -1, rippleSpan: 6, rippleRate: -2 },
+              { waveSpan: 4.9, waveRate: 1, rippleSpan: 5.2, rippleRate: 2 },
+              { waveSpan: 3.7, waveRate: 2, rippleSpan: 7.6, rippleRate: -1 }
+            ]
+            property real phase: 0
+            property real amplitude: root.playing ? 1 : 0
+
+            onPhaseChanged: requestPaint()
+            onAmplitudeChanged: requestPaint()
+            onAccentChanged: requestPaint()
+            onStrokeWidthChanged: requestPaint()
+            onCycleDurationChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onActiveChanged: if (active) requestPaint()
+
+            NumberAnimation on phase {
+              running: waveform.active
+                && waveform.cycleDuration > 0
+                && (root.playing || waveform.amplitude > 0)
+              from: 0
+              to: 2 * Math.PI
+              duration: waveform.cycleDuration
+              loops: Animation.Infinite
+            }
+
+            Behavior on amplitude {
+              enabled: waveform.active
+              NumberAnimation {
+                duration: Style.duration(300)
+                easing.type: Easing.OutCubic
+              }
+            }
+
+            function offsetHue(color, offset) {
+              const hue = color.hslSaturation > 0 ? color.hslHue : 0.58
+              const lightness = Math.max(0.1, Math.min(0.9, color.hslLightness))
+              return Qt.hsla((hue + offset + 1) % 1,
+                Math.max(color.hslSaturation, 0.25), lightness, color.a)
+            }
+
+            function curveX(progress) {
+              return strokeWidth + progress * (width - 2 * strokeWidth)
+            }
+
+            function curveY(progress, strand, wavePhase = phase) {
+              const envelope = Math.pow(Math.sin(progress * Math.PI), 2)
+              const motion = strandMotion[strand + 2]
+              const wave = Math.sin(progress * motion.waveSpan * Math.PI
+                + wavePhase * motion.waveRate + strand * 0.8)
+              const ripple = Math.sin(progress * motion.rippleSpan * Math.PI
+                + wavePhase * motion.rippleRate + strand)
+              return height / 2 + Style.space(76)
+                * (envelope * strand * 0.035
+                  + amplitude * (0.30 * wave + 0.12 * ripple))
+            }
+
+            function drawCurve(ctx, strand, color, opacity, thickness) {
+              ctx.beginPath()
+              ctx.strokeStyle = Qt.alpha(color, opacity)
+              ctx.lineWidth = thickness
+              const samples = 48
+
+              for (let i = 0; i <= samples; i++) {
+                const progress = i / samples
+                const x = curveX(progress)
+                const y = curveY(progress, strand)
+                if (i === 0) ctx.moveTo(x, y)
+                else ctx.lineTo(x, y)
+              }
+
+              ctx.stroke()
+            }
+
+            function drawSparks(ctx, progress) {
+              // Reconstruct each particle from its launch time. The trail
+              // follows the same ballistic path as the glowing tip.
+              const gravity = Style.space(34)
+              for (let i = 0; i < 72; i++) {
+                const burst = Math.floor(i / 6)
+                const launch = 0.06 + burst * 0.067 + (i % 6) * 0.003
+                const lifetime = 0.07 + (i * 11 % 17) * 0.006
+                const age = (progress - launch) / lifetime
+                if (age <= 0 || age >= 1) continue
+
+                const angle = -0.95 + (i * 53 % 210) * Math.PI / 105
+                const speed = Style.space(30 + i * 17 % 55)
+                const velocityX = speed * Math.cos(angle)
+                const velocityY = speed * Math.sin(angle)
+                const launchX = curveX(launch)
+                const launchY = curveY(launch, 0, launch * 2 * Math.PI)
+                const tailAge = Math.max(0, age - 0.22 - (i % 4) * 0.045)
+                const tailX = launchX + velocityX * tailAge
+                const tailY = launchY + velocityY * tailAge
+                  + gravity * tailAge * tailAge
+                const x = launchX + velocityX * age
+                const y = launchY + velocityY * age + gravity * age * age
+                const heat = Math.pow(Math.min(1, (1 - age) / 0.82), 0.55)
+                const opacity = amplitude * (1 - age * age)
+                const tip = Qt.rgba(1, 0.21 + 0.79 * heat,
+                  Math.pow(heat, 3), opacity)
+                const trail = ctx.createLinearGradient(tailX, tailY, x, y)
+                trail.addColorStop(0, Qt.alpha("#cb2500", 0))
+                trail.addColorStop(0.36, Qt.alpha("#ff6500", opacity * 0.8))
+                trail.addColorStop(1, tip)
+
+                ctx.beginPath()
+                ctx.moveTo(tailX, tailY)
+                const mid = (tailAge + age) / 2
+                ctx.quadraticCurveTo(launchX + velocityX * mid,
+                  launchY + velocityY * mid + gravity * tailAge * age, x, y)
+                ctx.lineWidth = strokeWidth * (2.4 - age)
+                ctx.strokeStyle = trail
+                ctx.stroke()
+
+                ctx.beginPath()
+                ctx.arc(x, y, strokeWidth * (1.85 - age), 0, 2 * Math.PI)
+                ctx.fillStyle = tip
+                ctx.fill()
+              }
+            }
+
+            function drawCharge(ctx, progress) {
+              const start = Math.max(0, progress - 0.12)
+              const end = Math.min(1, progress + 0.08)
+              const center = (progress - start) / (end - start)
+              const intensity = amplitude * Math.sin(progress * Math.PI)
+                * (0.82 + 0.18 * Math.cos(phase * 12))
+              const gradient = ctx.createLinearGradient(
+                curveX(start), 0, curveX(end), 0)
+              gradient.addColorStop(0, Qt.alpha(accent, 0))
+              gradient.addColorStop(center, Qt.alpha(accent, intensity * 0.6))
+              gradient.addColorStop(1, Qt.alpha(accent, 0))
+
+              ctx.beginPath()
+              const samples = 16
+              ctx.moveTo(curveX(start), curveY(start, 0))
+              for (let i = 1; i <= samples; i++) {
+                const point = start + (end - start) * i / samples
+                ctx.lineTo(curveX(point), curveY(point, 0))
+              }
+              ctx.strokeStyle = gradient
+              ctx.lineWidth = strokeWidth * 5
+              ctx.stroke()
+
+              gradient.addColorStop(center, Qt.alpha("#fff8e6", intensity))
+              ctx.strokeStyle = gradient
+              ctx.lineWidth = strokeWidth * 1.8
+              ctx.stroke()
+            }
+
+            function drawHighlight(ctx, progress) {
+              const flash = Math.pow(0.5 + 0.5 * Math.cos(
+                (progress - 0.06) * 2 * Math.PI / 0.067), 5)
+              const opacity = amplitude * Math.sin(progress * Math.PI)
+              const radius = strokeWidth * (6 + 5 * flash)
+              const x = curveX(progress)
+              const y = curveY(progress, 0)
+              const halo = ctx.createRadialGradient(x, y, 0, x, y, radius)
+              halo.addColorStop(0, Qt.alpha("#ffffff", opacity))
+              halo.addColorStop(0.25, Qt.alpha("#bceaff", opacity * 0.9))
+              halo.addColorStop(0.55, Qt.alpha("#2cb7ff", opacity * 0.65))
+              halo.addColorStop(1, Qt.alpha(accent, 0))
+
+              ctx.beginPath()
+              ctx.arc(x, y, radius, 0, 2 * Math.PI)
+              ctx.fillStyle = halo
+              ctx.fill()
+              ctx.beginPath()
+              ctx.arc(x, y, strokeWidth * (1.5 + flash), 0, 2 * Math.PI)
+              ctx.fillStyle = Qt.alpha("#ffffff", opacity)
+              ctx.fill()
+            }
+
+            onPaint: {
+              if (width <= 0 || height <= 0) return
+              const ctx = getContext("2d")
+              ctx.clearRect(0, 0, width, height)
+              ctx.lineCap = "round"
+
+              drawCurve(ctx, -2, outerColor, 0.14, strokeWidth)
+              drawCurve(ctx, 2, outerColor, 0.20, strokeWidth)
+              drawCurve(ctx, -1, middleColor, 0.32, strokeWidth)
+              drawCurve(ctx, 1, middleColor, 0.55, strokeWidth)
+              drawCurve(ctx, 0, accent, 0.88, 1.4 * strokeWidth)
+              if (cycleDuration > 0 && amplitude > 0) {
+                const progress = phase / (2 * Math.PI)
+                if (root.playing) {
+                  drawCharge(ctx, progress)
+                  drawSparks(ctx, progress)
                 }
+                drawHighlight(ctx, progress)
               }
             }
           }

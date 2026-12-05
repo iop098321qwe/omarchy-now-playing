@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.6](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.5...v0.0.6) (2026-12-05)
+
+### Features
+
+* **spotify:** add a track carousel with preloaded previews ([a351b2e](https://github.com/iop098321qwe/omarchy-now-playing/commit/a351b2e5115a5afe4fd5aec3da6360f430eb78ce))
+
+### Bug Fixes
+
+* **panel:** close now playing when switching monitors ([f87f58f](https://github.com/iop098321qwe/omarchy-now-playing/commit/f87f58f5df948a42de665b340f280726d314bdf2))
+* **panel:** match the Omarchy widget popup border ([420d635](https://github.com/iop098321qwe/omarchy-now-playing/commit/420d6359145da2791542946526974c63382ae4a6))
+* **shortcuts:** show letter case in keyboard help ([ceae631](https://github.com/iop098321qwe/omarchy-now-playing/commit/ceae63122847b18eeb0e77057dc6945162e27fac))
+* **shortcuts:** show readable keyboard help in a popup ([9bddf4e](https://github.com/iop098321qwe/omarchy-now-playing/commit/9bddf4e9a3b536d5f24e5c421c924a26dbffa9f3))
+
+### Documentation
+
+* publish standalone guides without symlinks ([9e228e8](https://github.com/iop098321qwe/omarchy-now-playing/commit/9e228e8a34f92ccc6b7832f47e10d846f4526d9f))
+* **spotify:** explain carousel navigation and setup ([90d1233](https://github.com/iop098321qwe/omarchy-now-playing/commit/90d1233526b62a2dda96d18949113768205b30c6))
+
 ## [0.0.5](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.4...v0.0.5) (2026-12-04)
 
 ### Features

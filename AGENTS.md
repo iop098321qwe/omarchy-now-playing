@@ -64,7 +64,7 @@ or release automation.
 - `media_icon.py`: Bounded HTTPS favicon and playback artwork downloads.
 - `package-lock.json` and `package.json`: Locked npm tooling dependencies.
 - `site/`: Generated documentation output; individual files omitted.
-- `spotify_library.py`: Spotify authorization and library save helper.
+- `spotify_library.py`: Spotify authorization, queue, and library helper.
 - `todo.txt`: Root task list placeholder for bootstrap workflows.
 - `zensical.toml`: Documentation site configuration and navigation.
 
@@ -74,6 +74,8 @@ or release automation.
   metadata and controls playback through Quickshell's MPRIS integration.
 - Application volume uses matching PipeWire playback streams when
   available and falls back to MPRIS volume otherwise.
+- The panel caches Spotify's Web API queue for the track wheel and
+  follows playback changes through MPRIS.
 
 ## Commands
 
@@ -152,8 +154,8 @@ or release automation.
 
 - An MPRIS player provides metadata and playback controls over the session
   bus. Capabilities vary by player.
-- Spotify saves require Python 3, Omarchy's browser launcher for authorization,
-  and Spotify Web API access. The widget displays feedback in its panel.
+- Spotify queue and library access require Python 3, Omarchy's browser
+  launcher for authorization, and Spotify Web API access.
 - Remote playback icons require Python 3 and curl.
 
 ## Troubleshooting

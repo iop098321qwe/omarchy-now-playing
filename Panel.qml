@@ -28,6 +28,21 @@ Panel {
   property var spotifyLiked: null
   property bool spotifyNeedsSetup: false
   property string spotifySetupFeedback: ""
+  property bool spotifyStatusPending: false
+  property string spotifyTogglePending: ""
+  property bool spotifyQueuePending: false
+  property var spotifyQueueSnapshot: null
+  property var spotifyHistory: []
+  property int spotifyStep: 1
+  property double spotifyStepAt: 0
+  signal spotifyWheelStep(int direction)
+  property bool spotifyQueueUnavailable: false
+  property double spotifyQueueRetryAt: 0
+  property double spotifyQueueRequestedAt: 0
+  property string spotifyQueueRetriedFor: ""
+  property int spotifyQueueSession: 0
+  readonly property int spotifyQueueLimit: 20
+  readonly property int spotifyQueueRefillAt: 10
   readonly property string spotifyScript: decodeURIComponent(
     Qt.resolvedUrl("spotify_library.py").toString().replace(/^(?:file|qs):\/\//, ""))
   readonly property var recentPlayers: playbackHistory
@@ -53,13 +68,22 @@ Panel {
   readonly property bool iconOnly: settings?.iconOnly === true
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
-  readonly property bool spotifySelected: player?.dbusName === "org.mpris.MediaPlayer2.spotify"
-  readonly property string spotifyTrack: {
-    if (!spotifySelected) return ""
-    const url = String(player?.metadata?.["xesam:url"] ?? "")
-    const match = /^(?:https:\/\/open\.spotify\.com\/track\/|spotify:track:)([a-zA-Z0-9]{22})(?:\?.*)?$/.exec(url)
+  readonly property var spotifyPlayer: players.find(
+    p => p.dbusName === "org.mpris.MediaPlayer2.spotify")
+  readonly property bool spotifySelected: !!spotifyPlayer && player === spotifyPlayer
+  readonly property bool spotifyQueueActive: opened && spotifySelected
+  readonly property string spotifyItemUri: {
+    const url = String(spotifyPlayer?.metadata?.["xesam:url"] ?? "")
+    const uri = url.replace(/^https:\/\/open\.spotify\.com\/(track|episode)\//, "spotify:$1:")
+    const match = /^(spotify:(?:track|episode):[a-zA-Z0-9]{22})(?:\?.*)?$/.exec(uri)
     return match ? match[1] : ""
   }
+  readonly property string spotifyTrack: spotifySelected && spotifyItemUri.startsWith("spotify:track:")
+    ? spotifyItemUri.slice(14) : ""
+  readonly property var spotifyQueueEntries: spotifyQueueSnapshot
+    && spotifyQueueSnapshot.current === spotifyItemUri
+    ? spotifyQueueSnapshot.entries : []
+  readonly property var spotifyPreviousItem: spotifyHistory[spotifyHistory.length - 2]
   readonly property string title: player?.trackTitle.slice(0, 256) ?? ""
   readonly property string artist: player?.trackArtist.slice(0, 256) ?? ""
   readonly property real barPadding: Style.space(16)
@@ -397,14 +421,94 @@ Panel {
       root.bar?.notePopoutCard?.(null)
       selectedPlayer = player?.dbusName ?? ""
       spotifyLiked = null
-      Qt.callLater(refreshSpotifyStatus)
     }
+    scheduleSpotifyStatus()
   }
 
   onSpotifyTrackChanged: {
     spotifyLiked = null
     spotifyNoticeTimer.stop()
-    Qt.callLater(refreshSpotifyStatus)
+    scheduleSpotifyStatus()
+  }
+
+  onSpotifyQueueActiveChanged: {
+    spotifyQueueSession++
+    spotifyQueueUnavailable = false
+    spotifyQueuePending = false
+    spotifyQueueRetriedFor = ""
+    spotifyQueueTrackRefresh.stop()
+    if (spotifyQueueActive) Qt.callLater(refreshSpotifyQueue)
+  }
+
+  onSpotifyItemUriChanged: Qt.callLater(recordSpotifyTrack)
+
+  Timer {
+    id: spotifyQueueTrackRefresh
+    onTriggered: root.refreshSpotifyQueue()
+  }
+
+  function scheduleSpotifyQueueRefill() {
+    if (spotifyQueueEntries.length <= spotifyQueueRefillAt) refreshSpotifyQueue()
+  }
+
+  function spotifyQueueTail(entries, uri) {
+    const index = entries.findIndex(entry => entry.uri === uri)
+    if (index < 0 || entries.slice(index + 1).some(entry => entry.uri === uri)) return null
+    return entries.slice(index + 1)
+  }
+
+  function recordSpotifyTrack() {
+    if (!spotifyItemUri) {
+      if (spotifyPlayer) return
+      spotifyHistory = []
+      spotifyQueueSnapshot = null
+      spotifyStepAt = 0
+      return
+    }
+    const item = { uri: spotifyItemUri, title: spotifyPlayer.trackTitle.slice(0, 256),
+      artist: spotifyPlayer.trackArtist.slice(0, 256) }
+    const history = spotifyHistory
+    const current = history[history.length - 1]
+    if (item.uri === current?.uri) return
+    spotifyQueueRetriedFor = ""
+    const direction = Date.now() - spotifyStepAt < 3000 ? spotifyStep : 1
+    spotifyStepAt = 0
+    // Advance known entries with MPRIS while Spotify refreshes its queue.
+    const cached = spotifyQueueSnapshot?.current === current?.uri
+      ? spotifyQueueSnapshot?.entries ?? [] : []
+    if (direction < 0) {
+      const knownPrevious = item.uri === spotifyPreviousItem?.uri
+      spotifyHistory = knownPrevious ? history.slice(0, -1) : [item]
+      spotifyQueueSnapshot = knownPrevious
+        ? { current: item.uri, entries: [current, ...cached].slice(0, spotifyQueueLimit) } : null
+    } else {
+      spotifyHistory = [...history.slice(1 - spotifyQueueLimit), item]
+      if (spotifyQueueSnapshot?.current !== item.uri) {
+        const remaining = spotifyQueueTail(cached, item.uri)
+        spotifyQueueSnapshot = remaining ? { current: item.uri, entries: remaining } : null
+      }
+    }
+    scheduleSpotifyQueueRefill()
+    if (current && spotifyQueueActive) spotifyWheelStep(direction)
+  }
+
+  function applySpotifyQueue(snapshot, requestedTrack) {
+    if (!snapshot) return
+    if (snapshot.current === spotifyItemUri) {
+      spotifyQueueSnapshot = snapshot
+      return
+    }
+
+    // A slow response can still extend the buffer if its queue agrees
+    // with every forward transition observed since the request started.
+    const index = spotifyHistory.indexOf(requestedTrack)
+    if (index < 0 || snapshot.current !== requestedTrack.uri) return
+    const played = spotifyHistory.slice(index + 1)
+    if (played[played.length - 1]?.uri !== spotifyItemUri) return
+    const remaining = played.reduce((entries, track) =>
+      entries && spotifyQueueTail(entries, track.uri), snapshot.entries)
+    if (remaining && remaining.length > spotifyQueueEntries.length)
+      spotifyQueueSnapshot = { current: spotifyItemUri, entries: remaining }
   }
 
   function cyclePlayer(delta) {
@@ -415,6 +519,11 @@ Panel {
 
   function transport(action) {
     if (!player) return
+    if (spotifySelected && (action === "previous" ? player.canGoPrevious
+        : action === "next" && player.canGoNext)) {
+      spotifyStep = action === "previous" ? -1 : 1
+      spotifyStepAt = Date.now()
+    }
     switch (action) {
       case "previous": if (player.canGoPrevious) player.previous(); break
       case "next": if (player.canGoNext) player.next(); break
@@ -426,19 +535,48 @@ Panel {
     }
   }
 
-  function refreshSpotifyStatus() {
-    if (opened && spotifyTrack && !spotifyLibrary.running && !spotifyAuthorization.running)
-      runSpotifyLibrary("status")
+  function scheduleSpotifyStatus() {
+    spotifyStatusTimer.stop()
+    spotifyStatusPending = false
+    if (opened && spotifyTrack) spotifyStatusTimer.start()
+  }
+
+  Timer {
+    id: spotifyStatusTimer
+    interval: 2000
+    onTriggered: {
+      root.spotifyStatusPending = true
+      root.flushSpotifyRequests()
+    }
+  }
+
+  function flushSpotifyRequests() {
+    if (spotifyLibrary.running || spotifyAuthorization.running || spotifyQueueProcess.running) return
+    if (spotifyTogglePending) {
+      const track = spotifyTogglePending
+      spotifyTogglePending = ""
+      runSpotifyLibrary("toggle", track)
+      return
+    }
+    if (spotifyQueuePending) refreshSpotifyQueue()
+    if (opened && spotifyTrack && spotifyStatusPending
+        && !spotifyQueuePending && !spotifyQueueProcess.running) {
+      spotifyStatusPending = false
+      runSpotifyLibrary("status", spotifyTrack)
+    }
   }
 
   function toggleSpotifyTrack() {
-    if (spotifyLibrary.running || spotifyAuthorization.running) return
     if (!spotifyTrack) {
       spotifyNotice("spotifyNoTrack")
       return
     }
-    if (spotifyLiked === null && !spotifyNeedsSetup) return
-    runSpotifyLibrary("toggle")
+    if (spotifyTogglePending || (spotifyLibrary.running && spotifyLibrary.action === "toggle"))
+      return
+    spotifyStatusTimer.stop()
+    spotifyStatusPending = false
+    spotifyTogglePending = spotifyTrack
+    flushSpotifyRequests()
   }
 
   function startSpotifySetup() {
@@ -458,16 +596,17 @@ Panel {
   }
 
   function authorizeSpotify() {
-    if (!clientId.acceptableInput || spotifyAuthorization.running || spotifyLibrary.running) return
+    if (!clientId.acceptableInput || spotifyAuthorization.running || spotifyLibrary.running
+        || spotifyQueueProcess.running) return
     spotifySetupFeedback = "spotifyAuthorizing"
     spotifyAuthorization.command = ["python3", spotifyScript, "authorize", clientId.text]
     spotifyAuthorization.running = true
   }
 
-  function runSpotifyLibrary(action) {
-    spotifyLibrary.track = spotifyTrack
+  function runSpotifyLibrary(action, track) {
+    spotifyLibrary.track = track
     spotifyLibrary.action = action
-    spotifyLibrary.command = ["python3", spotifyScript, action, spotifyTrack]
+    spotifyLibrary.command = ["python3", spotifyScript, action, track]
     spotifyLibrary.running = true
   }
 
@@ -475,6 +614,69 @@ Panel {
     if (!opened) return
     spotifyNoticeKey = key
     spotifyNoticeTimer.restart()
+  }
+
+  function refreshSpotifyQueue() {
+    if (!spotifyQueueActive || spotifyQueueUnavailable || Date.now() < spotifyQueueRetryAt) {
+      spotifyQueuePending = false
+      return
+    }
+    spotifyQueuePending = true
+    if (spotifyQueueProcess.running || spotifyLibrary.running || spotifyAuthorization.running)
+      return
+    const now = Date.now()
+    const wait = spotifyQueueRequestedAt + 1000 - now
+    if (wait > 0) {
+      if (!spotifyQueueTrackRefresh.running) {
+        spotifyQueueTrackRefresh.interval = wait
+        spotifyQueueTrackRefresh.start()
+      }
+      return
+    }
+    spotifyQueueTrackRefresh.stop()
+    spotifyQueuePending = false
+    spotifyQueueRequestedAt = now
+    spotifyQueueProcess.session = spotifyQueueSession
+    spotifyQueueProcess.requestedTrack = spotifyHistory[spotifyHistory.length - 1]
+    spotifyQueueProcess.running = true
+  }
+
+  Timer {
+    interval: 15000
+    repeat: true
+    running: root.spotifyQueueActive && !root.spotifyQueueUnavailable
+    onTriggered: root.refreshSpotifyQueue()
+  }
+
+  Process {
+    id: spotifyQueueProcess
+    property int session: 0
+    property var requestedTrack: null
+    command: ["python3", root.spotifyScript, "queue"]
+    stdout: StdioCollector { id: spotifyQueueOutput }
+    onExited: function(code, status) {
+      if (status === 0 && code === 5)
+        root.spotifyQueueRetryAt = Date.now() + Number(spotifyQueueOutput.text.trim()) * 1000
+      if (root.spotifyQueueActive && session === root.spotifyQueueSession) {
+        root.spotifyQueueUnavailable = status === 0 && code === 3
+        const snapshot = status === 0 && code === 0 && spotifyQueueOutput.text
+          ? JSON.parse(spotifyQueueOutput.text) : null
+        root.applySpotifyQueue(snapshot, requestedTrack)
+        if (root.spotifyQueueUnavailable) root.spotifyQueueSnapshot = null
+        if (root.spotifyQueueEntries.length > root.spotifyQueueRefillAt) {
+          spotifyQueueTrackRefresh.stop()
+          root.spotifyQueuePending = false
+        } else if (snapshot && !root.spotifyQueueEntries.length && root.spotifyItemUri
+            && snapshot.current !== root.spotifyItemUri
+            && root.spotifyQueueRetriedFor !== root.spotifyItemUri) {
+          root.spotifyQueueRetriedFor = root.spotifyItemUri
+          root.spotifyQueuePending = true
+        }
+      } else if (root.spotifyQueueActive) {
+        root.spotifyQueuePending = true
+      }
+      Qt.callLater(root.flushSpotifyRequests)
+    }
   }
 
   Timer {
@@ -544,8 +746,11 @@ Panel {
       if (connected) {
         spotifySetupWindow.visible = false
         root.spotifyNeedsSetup = false
-        Qt.callLater(root.refreshSpotifyStatus)
+        root.spotifyQueueUnavailable = false
+        root.spotifyQueueSnapshot = null
+        root.scheduleSpotifyStatus()
       }
+      Qt.callLater(root.flushSpotifyRequests)
     }
   }
 
@@ -555,11 +760,9 @@ Panel {
     property string action: ""
 
     onExited: function(code, status) {
+      Qt.callLater(root.flushSpotifyRequests)
       root.spotifyNeedsSetup = status === 0 && code === 3
-      if (track !== root.spotifyTrack) {
-        Qt.callLater(root.refreshSpotifyStatus)
-        return
-      }
+      if (track !== root.spotifyTrack) return
       const confirmed = status === 0 && (code === 0 || code === 4)
       root.spotifyLiked = confirmed ? code === 0 : null
       if (action === "toggle") {
@@ -870,12 +1073,15 @@ Panel {
       }
     }
 
-    Rectangle {
+    BorderSurface {
       id: card
       width: Math.min(parent.width, height * 2)
       height: Math.floor(parent.height / 2)
       x: Math.floor((parent.width - width) / 2)
       color: Commons.Color.popups.background
+      borderSpec: popup.borderSpec
+      radius: Style.cornerRadius
+      padding: Style.spacing.popupPadding
 
       MouseArea {
         anchors.fill: parent
@@ -886,7 +1092,10 @@ Panel {
     Item {
       id: shortcuts
       anchors.fill: card
-      anchors.margins: Style.spacing.popupPadding
+      anchors.topMargin: card.contentTopInset
+      anchors.rightMargin: card.contentRightInset
+      anchors.bottomMargin: card.contentBottomInset
+      anchors.leftMargin: card.contentLeftInset
       LayoutMirroring.enabled: Commons.I18n.rightToLeft
       LayoutMirroring.childrenInherit: true
 
@@ -1017,21 +1226,84 @@ Panel {
         width: viewport.width
         spacing: Style.space(8)
 
-        Label {
+        Item {
+          id: spotifyWheel
           Layout.fillWidth: true
-          font.pixelSize: Style.font.subtitle
-          font.bold: true
-          elide: Text.ElideRight
-          textFormat: Text.PlainText
-          text: root.title || strings.t(root.player ? "untitled" : "empty")
-        }
+          // Keep the shared track and controls in place across sources.
+          implicitHeight: rowHeight * 3
+          clip: true
 
-        Label {
-          Layout.fillWidth: true
-          visible: !!root.player
-          elide: Text.ElideRight
-          textFormat: Text.PlainText
-          text: root.artist || " "
+          readonly property real rowHeight: Style.space(40)
+          readonly property var items: [
+            root.spotifySelected ? root.spotifyPreviousItem : null,
+            { title: root.title || strings.t(root.player ? "untitled" : "empty"),
+              artist: root.artist },
+            root.spotifySelected ? root.spotifyQueueEntries[0] : null
+          ]
+          property real offset: 0
+
+          Connections {
+            target: root
+            function onSpotifyWheelStep(direction) {
+              wheelRoll.stop()
+              spotifyWheel.offset = direction * spotifyWheel.rowHeight
+              wheelRoll.start()
+            }
+            function onSpotifySelectedChanged() {
+              wheelRoll.stop()
+              spotifyWheel.offset = 0
+            }
+          }
+
+          NumberAnimation {
+            id: wheelRoll
+            target: spotifyWheel
+            property: "offset"
+            to: 0
+            duration: Style.duration(220)
+            easing.type: Easing.OutCubic
+          }
+
+          Repeater {
+            model: 3
+
+            delegate: Item {
+              id: wheelRow
+              required property int index
+              readonly property var track: spotifyWheel.items[index]
+              readonly property real distance: Math.min(1.5, Math.abs(
+                index - 1 + spotifyWheel.offset / height))
+              width: spotifyWheel.width
+              height: spotifyWheel.rowHeight
+              y: index * height + spotifyWheel.offset
+              opacity: 1 - 0.55 * distance
+              scale: 1 - 0.14 * distance
+
+              ColumnLayout {
+                anchors.centerIn: parent
+                width: parent.width - Style.space(16)
+                spacing: 0
+
+                Label {
+                  Layout.fillWidth: true
+                  horizontalAlignment: Text.AlignHCenter
+                  font.pixelSize: Style.font.subtitle
+                  font.bold: wheelRow.index === 1
+                  elide: Text.ElideRight
+                  textFormat: Text.PlainText
+                  text: wheelRow.track?.title ?? ""
+                }
+                Label {
+                  Layout.fillWidth: true
+                  horizontalAlignment: Text.AlignHCenter
+                  font.pixelSize: Style.font.caption
+                  elide: Text.ElideRight
+                  textFormat: Text.PlainText
+                  text: wheelRow.track?.artist || " "
+                }
+              }
+            }
+          }
         }
 
         Label {
@@ -1214,7 +1486,8 @@ Panel {
             }
             Row {
               spacing: Style.space(5)
-              visible: root.canVolume
+              opacity: root.canVolume ? 1 : 0
+              enabled: root.canVolume
 
               Control {
                 text: "−"
@@ -1309,10 +1582,16 @@ Panel {
             onClicked: root.toggleShuffle()
           }
           Control {
+            visible: root.canRepeat
+            text: strings.t(root.player?.loopState === MprisLoopState.Track ? "repeatTrack"
+              : root.player?.loopState === MprisLoopState.Playlist ? "repeatPlaylist" : "repeatOff")
+            onClicked: root.cycleRepeat()
+          }
+          Control {
             visible: root.spotifySelected
-            enabled: !!root.spotifyTrack && !spotifyLibrary.running
+            enabled: !!root.spotifyTrack && !root.spotifyTogglePending
+              && !(spotifyLibrary.running && spotifyLibrary.action === "toggle")
               && !spotifyAuthorization.running
-              && (root.spotifyNeedsSetup || root.spotifyLiked !== null)
             selected: root.spotifyLiked === true
             text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
               : selected ? "spotifyLiked" : "spotifyLike")
@@ -1332,12 +1611,6 @@ Panel {
             visible: root.spotifySelected && !root.spotifyNeedsSetup
             text: strings.t("spotifySetupButton")
             onClicked: root.startSpotifySetup()
-          }
-          Control {
-            visible: root.canRepeat
-            text: strings.t(root.player?.loopState === MprisLoopState.Track ? "repeatTrack"
-              : root.player?.loopState === MprisLoopState.Playlist ? "repeatPlaylist" : "repeatOff")
-            onClicked: root.cycleRepeat()
           }
         }
       }
@@ -1413,33 +1686,33 @@ Panel {
                   model: [
                     ["help.playback", [
                       ["help.playPause", "Space / Enter"],
-                      ["help.nextTrack", "J / N"],
-                      ["help.previousTrack", "K / P"],
-                      ["help.back", Commons.I18n.rightToLeft ? "L / →" : "H / ←", 5],
-                      ["help.forward", Commons.I18n.rightToLeft ? "H / ←" : "L / →", 5],
-                      ["help.back", Commons.I18n.rightToLeft ? "Shift+L" : "Shift+H", 15],
-                      ["help.forward", Commons.I18n.rightToLeft ? "Shift+H" : "Shift+L", 15],
-                      ["help.back", Commons.I18n.rightToLeft ? "Alt+L" : "Alt+H", 60],
-                      ["help.forward", Commons.I18n.rightToLeft ? "Alt+H" : "Alt+L", 60],
-                      ["help.shuffle", "S"],
-                      ["help.repeat", "R"]
+                      ["help.nextTrack", "j / n"],
+                      ["help.previousTrack", "k / p"],
+                      ["help.back", Commons.I18n.rightToLeft ? "l / →" : "h / ←", 5],
+                      ["help.forward", Commons.I18n.rightToLeft ? "h / ←" : "l / →", 5],
+                      ["help.back", Commons.I18n.rightToLeft ? "L" : "H", 15],
+                      ["help.forward", Commons.I18n.rightToLeft ? "H" : "L", 15],
+                      ["help.back", Commons.I18n.rightToLeft ? "Alt+l" : "Alt+h", 60],
+                      ["help.forward", Commons.I18n.rightToLeft ? "Alt+h" : "Alt+l", 60],
+                      ["help.shuffle", "s"],
+                      ["help.repeat", "r"]
                     ]],
                     ["help.volume", [
                       ["help.lowerVolume", "−"],
                       ["help.raiseVolume", "+ / ="],
-                      ["help.mute", "M"]
+                      ["help.mute", "m"]
                     ]],
                     ["help.navigation", [
-                      ["help.nextPlayer", "Shift+J / ↓"],
-                      ["help.previousPlayer", "Shift+K / ↑"],
-                      ["help.focusApp", "O"],
+                      ["help.nextPlayer", "J / ↓"],
+                      ["help.previousPlayer", "K / ↑"],
+                      ["help.focusApp", "o"],
                       ["help.nextPanel", "Tab"],
                       ["help.previousPanel", "Shift+Tab"],
                       ["help.close", "Esc"]
                     ]],
                     ["help.spotify", [
-                      ["help.spotifyLike", "A"],
-                      ["help.spotifySetup", "Shift+S"]
+                      ["help.spotifyLike", "a"],
+                      ["help.spotifySetup", "S"]
                     ]]
                   ]
 

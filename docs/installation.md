@@ -13,6 +13,14 @@ You need Omarchy and an app or browser that exposes an MPRIS media player.
 3. Left-click the widget to open the panel. Press `?` to show shortcut hints
    and `Space` to pause or resume.
 
+The panel footer shows the installed version. An update icon appears beside it
+when a newer stable release is available. The widget checks GitHub only while
+online and at most once every four hours. To disable update checks, run:
+
+```sh
+omarchy bar set grymm.now-playing checkForUpdates false --json
+```
+
 For keyboard access without clicking the bar, set up a
 [global shortcut](bar-and-shortcut.md#open-the-panel-from-anywhere).
 If the panel does not show your track, see

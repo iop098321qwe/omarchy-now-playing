@@ -1,5 +1,7 @@
 {
   "empty": "No media player",
+  "release.installed": "v%1",
+  "release.available": "Update available: v%1",
   "untitled": "Untitled track",
   "player": "Player:",
   "playerCount": "Player %1/%2:",

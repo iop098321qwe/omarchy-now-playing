@@ -70,6 +70,7 @@ tooling configs, or release automation.
 - `media_icon.py`: Bounded HTTPS favicon and playback artwork downloads.
 - `package-lock.json`: Locked npm tooling dependencies.
 - `package.json`: npm tooling dependencies and Husky setup.
+- `release_status.py`: Installed version and cached GitHub release checks.
 - `site/`: Generated documentation output; individual files omitted.
 - `spotify_library.py`: Spotify authorization, queue, library, and playlists.
 - `todo.txt`: Root task list placeholder for bootstrap workflows.
@@ -177,6 +178,8 @@ tooling configs, or release automation.
 - Spotify queue, library, and playlist access require Python 3, Omarchy's
   browser launcher for authorization, and Spotify Web API access.
 - Remote playback icons require Python 3 and curl.
+- Release checks use Python 3, NetworkManager's `nmcli`, curl, and the
+  GitHub Releases API.
 
 ## Troubleshooting
 

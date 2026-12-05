@@ -1686,33 +1686,33 @@ Panel {
                   model: [
                     ["help.playback", [
                       ["help.playPause", "Space / Enter"],
-                      ["help.nextTrack", "J / N"],
-                      ["help.previousTrack", "K / P"],
-                      ["help.back", Commons.I18n.rightToLeft ? "L / →" : "H / ←", 5],
-                      ["help.forward", Commons.I18n.rightToLeft ? "H / ←" : "L / →", 5],
-                      ["help.back", Commons.I18n.rightToLeft ? "Shift+L" : "Shift+H", 15],
-                      ["help.forward", Commons.I18n.rightToLeft ? "Shift+H" : "Shift+L", 15],
-                      ["help.back", Commons.I18n.rightToLeft ? "Alt+L" : "Alt+H", 60],
-                      ["help.forward", Commons.I18n.rightToLeft ? "Alt+H" : "Alt+L", 60],
-                      ["help.shuffle", "S"],
-                      ["help.repeat", "R"]
+                      ["help.nextTrack", "j / n"],
+                      ["help.previousTrack", "k / p"],
+                      ["help.back", Commons.I18n.rightToLeft ? "l / →" : "h / ←", 5],
+                      ["help.forward", Commons.I18n.rightToLeft ? "h / ←" : "l / →", 5],
+                      ["help.back", Commons.I18n.rightToLeft ? "L" : "H", 15],
+                      ["help.forward", Commons.I18n.rightToLeft ? "H" : "L", 15],
+                      ["help.back", Commons.I18n.rightToLeft ? "Alt+l" : "Alt+h", 60],
+                      ["help.forward", Commons.I18n.rightToLeft ? "Alt+h" : "Alt+l", 60],
+                      ["help.shuffle", "s"],
+                      ["help.repeat", "r"]
                     ]],
                     ["help.volume", [
                       ["help.lowerVolume", "−"],
                       ["help.raiseVolume", "+ / ="],
-                      ["help.mute", "M"]
+                      ["help.mute", "m"]
                     ]],
                     ["help.navigation", [
-                      ["help.nextPlayer", "Shift+J / ↓"],
-                      ["help.previousPlayer", "Shift+K / ↑"],
-                      ["help.focusApp", "O"],
+                      ["help.nextPlayer", "J / ↓"],
+                      ["help.previousPlayer", "K / ↑"],
+                      ["help.focusApp", "o"],
                       ["help.nextPanel", "Tab"],
                       ["help.previousPanel", "Shift+Tab"],
                       ["help.close", "Esc"]
                     ]],
                     ["help.spotify", [
-                      ["help.spotifyLike", "A"],
-                      ["help.spotifySetup", "Shift+S"]
+                      ["help.spotifyLike", "a"],
+                      ["help.spotifySetup", "S"]
                     ]]
                   ]
 

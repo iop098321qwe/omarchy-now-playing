@@ -24,7 +24,7 @@
   "seekBack": "Seek back: %1 = 5s · %2 = 15s",
   "seekForward": "Seek forward: %1 = 5s · %2 = 15s",
   "help.title": "Keyboard shortcuts",
-  "help.popupControls": "Scroll with J or K. Close help with Esc, Q, or ?.",
+  "help.popupControls": "Scroll with j or k. Close help with Esc, q, or ?.",
   "help.playback": "Playback",
   "help.playPause": "Play or pause",
   "help.nextTrack": "Go to the next track",

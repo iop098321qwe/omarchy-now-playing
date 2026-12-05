@@ -517,22 +517,71 @@ Panel {
     selectedPlayer = players[(index + delta + players.length) % players.length].dbusName
   }
 
+  Timer {
+    id: pausedSkip
+    interval: 3000
+    property var skipPlayer: null
+    property bool pauseSent: false
+
+    function clear() {
+      stop()
+      skipPlayer = null
+      pauseSent = false
+    }
+
+    function restorePause() {
+      if (!skipPlayer) return
+      if (pauseSent && skipPlayer.playbackState === MprisPlaybackState.Paused) {
+        clear()
+      } else if (!pauseSent && skipPlayer.playbackState === MprisPlaybackState.Playing
+          && skipPlayer.canPause) {
+        pauseSent = true
+        skipPlayer.pause()
+      }
+    }
+
+    onTriggered: clear()
+  }
+
+  Connections {
+    target: pausedSkip.skipPlayer
+    function onPlaybackStateChanged() { pausedSkip.restorePause() }
+    function onCanPauseChanged() { pausedSkip.restorePause() }
+  }
+
   function transport(action) {
-    if (!player) return
-    if (spotifySelected && (action === "previous" ? player.canGoPrevious
-        : action === "next" && player.canGoNext)) {
-      spotifyStep = action === "previous" ? -1 : 1
+    const source = player
+    if (!source) return
+
+    if (action === "playPause") {
+      if (pausedSkip.skipPlayer === source) pausedSkip.clear()
+      if (source.isPlaying && source.canPause) source.pause()
+      else if (!source.isPlaying && source.canPlay) source.play()
+      else if (source.canTogglePlaying) source.togglePlaying()
+      return
+    }
+
+    const previous = action === "previous"
+    if (!(previous ? source.canGoPrevious : action === "next" && source.canGoNext))
+      return
+
+    if (spotifySelected) {
+      spotifyStep = previous ? -1 : 1
       spotifyStepAt = Date.now()
     }
-    switch (action) {
-      case "previous": if (player.canGoPrevious) player.previous(); break
-      case "next": if (player.canGoNext) player.next(); break
-      case "playPause":
-        if (playing && player.canPause) player.pause()
-        else if (!playing && player.canPlay) player.play()
-        else if (player.canTogglePlaying) player.togglePlaying()
-        break
+
+    // Some players report Playing asynchronously after an MPRIS skip.
+    if (source.playbackState === MprisPlaybackState.Paused
+        || pausedSkip.skipPlayer === source) {
+      if (pausedSkip.skipPlayer !== source) {
+        pausedSkip.clear()
+        pausedSkip.skipPlayer = source
+      }
+      pausedSkip.restart()
     }
+
+    if (previous) source.previous()
+    else source.next()
   }
 
   function scheduleSpotifyStatus() {

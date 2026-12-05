@@ -71,6 +71,9 @@ Panel {
   readonly property string imageScript: decodeURIComponent(
     Qt.resolvedUrl("media_icon.py").toString().replace(/^(?:file|qs):\/\//, ""))
   readonly property bool iconOnly: settings?.iconOnly === true
+  readonly property bool updateChecksEnabled: settings?.checkForUpdates !== false
+  property string installedVersion: ""
+  property string updateVersion: ""
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
   readonly property var spotifyPlayer: players.find(
@@ -410,7 +413,42 @@ Panel {
     playingNames = nowPlaying
   }
 
-  Component.onCompleted: updatePlaybackHistory()
+  Component.onCompleted: {
+    updatePlaybackHistory()
+    releaseStatusProcess.running = true
+  }
+
+  onUpdateChecksEnabledChanged: {
+    releaseStatusTimer.stop()
+    if (updateChecksEnabled)
+      releaseStatusProcess.running = true
+  }
+
+  Timer {
+    id: releaseStatusTimer
+    interval: 4 * 60 * 60 * 1000
+    onTriggered: releaseStatusProcess.running = true
+  }
+
+  Process {
+    id: releaseStatusProcess
+    command: ["python3", decodeURIComponent(
+      Qt.resolvedUrl("release_status.py").toString().replace(/^(?:file|qs):\/\//, ""))]
+      .concat(root.updateChecksEnabled ? ["--check"] : [])
+    stdout: SplitParser {
+      onRead: function(line) {
+        const result = JSON.parse(line)
+        if (result.installed !== undefined) root.installedVersion = result.installed
+        else {
+          root.updateVersion = result.update
+          releaseStatusTimer.interval = result.delay * 1000
+        }
+      }
+    }
+    onExited: {
+      if (root.updateChecksEnabled) releaseStatusTimer.restart()
+    }
+  }
   onPlayersChanged: {
     updatePlaybackHistory()
     if (!players.some(p => p.dbusName === selectedPlayer)) selectedPlayer = ""
@@ -1354,13 +1392,49 @@ Panel {
 
       Flickable {
         id: viewport
-        anchors.fill: parent
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        anchors.bottom: versionFooter.visible ? versionFooter.top : parent.bottom
+        anchors.bottomMargin: versionFooter.visible ? Style.space(4) : 0
         clip: true
         contentWidth: width
         contentHeight: content.implicitHeight
         flickableDirection: Flickable.VerticalFlick
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+      }
+
+      Row {
+        id: versionFooter
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: Style.space(4)
+        visible: root.installedVersion !== "" && !root.hintsVisible
+          && root.playlistTrack === ""
+
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("release.installed").arg(root.installedVersion)
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+          id: updateIcon
+          visible: root.updateChecksEnabled && root.updateVersion !== ""
+          textFormat: Text.PlainText
+          text: "󰚰"
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          anchors.verticalCenter: parent.verticalCenter
+          Accessible.name: strings.t("release.available").arg(root.updateVersion)
+          QtControls.ToolTip.visible: updateHover.hovered
+          QtControls.ToolTip.text: updateIcon.Accessible.name
+
+          HoverHandler { id: updateHover }
+        }
       }
 
       ColumnLayout {

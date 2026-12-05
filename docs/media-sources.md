@@ -11,9 +11,9 @@ It does not pause the other player.
 
 ## Return to the selected app
 
-Press `o` or click **Open**. Now Playing can focus the app even when
-playback is paused or stopped. It switches to the app's workspace or reveals
-its scratchpad without moving the window.
+Press `o` or click the external-link button marked **o**. Now Playing can
+focus the app even when playback is paused or stopped. It switches to the
+app's workspace or reveals its scratchpad without moving the window.
 
-When Now Playing cannot match the player to a unique window, **Open** is
+When Now Playing cannot match the player to a unique window, the button is
 disabled and `o` leaves focus unchanged.

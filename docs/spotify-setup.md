@@ -5,9 +5,9 @@ Playing. This integration does not edit other playlists.
 
 ## Connect for the first time
 
-1. Open Now Playing while Spotify is selected, then press `a` or click
-   **Set up Spotify**. The setup window stays open until Spotify connects
-   successfully or you close it.
+1. Open Now Playing while Spotify is selected, then press `S` or click
+   **Connect Spotify** at the bottom right. The setup window stays
+   open until Spotify connects successfully or you close it.
    Now Playing opens this guide and the
    [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
    in your regular browser.

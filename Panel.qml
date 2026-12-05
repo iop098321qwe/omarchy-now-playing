@@ -543,7 +543,7 @@ Panel {
 
   Timer {
     id: spotifyStatusTimer
-    interval: 2000
+    interval: 500
     onTriggered: {
       root.spotifyStatusPending = true
       root.flushSpotifyRequests()
@@ -1592,6 +1592,7 @@ Panel {
             enabled: !!root.spotifyTrack && !root.spotifyTogglePending
               && !(spotifyLibrary.running && spotifyLibrary.action === "toggle")
               && !spotifyAuthorization.running
+            dimmed: !root.spotifyNeedsSetup && root.spotifyLiked === null
             selected: root.spotifyLiked === true
             text: strings.t(root.spotifyNeedsSetup ? "spotifySetupButton"
               : selected ? "spotifyLiked" : "spotifyLike")
@@ -1830,7 +1831,9 @@ Panel {
   }
 
   component Control: Button {
+    property bool dimmed: false
+
     foreground: root.foreground
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled && !dimmed ? 1 : 0.45
   }
 }

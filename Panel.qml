@@ -1833,6 +1833,7 @@ Panel {
   component Control: Button {
     property bool dimmed: false
 
+    bordered: true
     foreground: root.foreground
     opacity: enabled && !dimmed ? 1 : 0.45
   }

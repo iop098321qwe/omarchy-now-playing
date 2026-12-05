@@ -1073,12 +1073,15 @@ Panel {
       }
     }
 
-    Rectangle {
+    BorderSurface {
       id: card
       width: Math.min(parent.width, height * 2)
       height: Math.floor(parent.height / 2)
       x: Math.floor((parent.width - width) / 2)
       color: Commons.Color.popups.background
+      borderSpec: popup.borderSpec
+      radius: Style.cornerRadius
+      padding: Style.spacing.popupPadding
 
       MouseArea {
         anchors.fill: parent
@@ -1089,7 +1092,10 @@ Panel {
     Item {
       id: shortcuts
       anchors.fill: card
-      anchors.margins: Style.spacing.popupPadding
+      anchors.topMargin: card.contentTopInset
+      anchors.rightMargin: card.contentRightInset
+      anchors.bottomMargin: card.contentBottomInset
+      anchors.leftMargin: card.contentLeftInset
       LayoutMirroring.enabled: Commons.I18n.rightToLeft
       LayoutMirroring.childrenInherit: true
 

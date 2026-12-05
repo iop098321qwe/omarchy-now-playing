@@ -10,3 +10,4 @@ x 2026-12-03 2026-12-03 add `m` as a keybind to toggle the system mute on and of
 x 2026-12-04 2026-12-03 add `o` as a keybind to focus the playing application on its current workspace or special scratchpad location #feat @feat
 x 2026-12-04 2026-12-03 make switching monitors close the widget just as switching workspaces does #fix @fix
 x 2026-12-04 2026-12-03 make the help keybinds that are shown with '?' much more human readable and user friendly #fix @fix
+x 2026-12-04 2026-12-04 show some of the 'queue' from Spotify in the widget when open, and assign number keybinds to them to skip to those songs. Maybe start by showing only the next 5 in the queue if it is available. #feat @feat

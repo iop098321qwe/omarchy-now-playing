@@ -16,11 +16,11 @@ preview available while fetching more tracks.
 
 ## Add or remove a Liked Song
 
-Press `a` or click the Spotify button to toggle the current track in
+Press `a` or click the heart button to toggle the current track in
 **Liked Songs**. **Liked** or **Removed** appears after Spotify confirms
 the change. The panel waits 500 ms after opening or changing tracks before
 requesting the status, so quick skips don't trigger a check for every
-track. The **Like** button is dimmed while the status is unknown, but
+track. The heart button is dimmed while the status is unknown, but
 you can still click it or press `a` to toggle the track.
 
 Now Playing does not edit other playlists.

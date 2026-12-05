@@ -97,6 +97,9 @@ Panel {
   }
   readonly property real length: player?.lengthSupported ? Math.max(0, player.length) : 0
   readonly property bool canSeek: !!player?.canSeek
+  readonly property int seekStep: 5
+  readonly property int seekShiftStep: 30
+  readonly property int seekAltStep: 1
   readonly property bool canToggle: !!player && (player.canTogglePlaying
     || (playing ? player.canPause : player.canPlay))
   readonly property var playbackStreams: player
@@ -1201,7 +1204,8 @@ Panel {
         if ((modifiers === Qt.NoModifier || shifted || alt)
             && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
           const direction = Util.readingKey(event, true) === Qt.Key_Left ? -1 : 1
-          const seconds = alt ? 60 : shifted ? 15 : 5
+          const seconds = alt ? root.seekAltStep
+            : shifted ? root.seekShiftStep : root.seekStep
           if (root.canSeek) root.player.seek(direction * seconds)
           return
         }
@@ -1746,6 +1750,11 @@ Panel {
               onClicked: root.transport("previous")
             }
 
+            Repeater {
+              model: [-root.seekShiftStep, -root.seekStep, -root.seekAltStep]
+              SeekControl { seconds: modelData }
+            }
+
             Control {
               iconText: root.playing ? "󰏤" : "󰐊"
               text: "␣"
@@ -1759,6 +1768,11 @@ Panel {
               visible: false
               iconText: root.playing ? "󰐊" : "󰏤"
               text: "␣"
+            }
+
+            Repeater {
+              model: [root.seekAltStep, root.seekStep, root.seekShiftStep]
+              SeekControl { seconds: modelData }
             }
 
             Control {
@@ -1997,12 +2011,12 @@ Panel {
                       ["help.playPause", "Space / Enter"],
                       ["help.nextTrack", "j / n"],
                       ["help.previousTrack", "k / p"],
-                      ["help.back", Commons.I18n.rightToLeft ? "l / →" : "h / ←", 5],
-                      ["help.forward", Commons.I18n.rightToLeft ? "h / ←" : "l / →", 5],
-                      ["help.back", Commons.I18n.rightToLeft ? "L" : "H", 15],
-                      ["help.forward", Commons.I18n.rightToLeft ? "H" : "L", 15],
-                      ["help.back", Commons.I18n.rightToLeft ? "Alt+l" : "Alt+h", 60],
-                      ["help.forward", Commons.I18n.rightToLeft ? "Alt+h" : "Alt+l", 60],
+                      ["help.back", Commons.I18n.rightToLeft ? "l / →" : "h / ←", root.seekStep],
+                      ["help.forward", Commons.I18n.rightToLeft ? "h / ←" : "l / →", root.seekStep],
+                      ["help.back", Commons.I18n.rightToLeft ? "L" : "H", root.seekShiftStep],
+                      ["help.forward", Commons.I18n.rightToLeft ? "H" : "L", root.seekShiftStep],
+                      ["help.backOne", Commons.I18n.rightToLeft ? "<A-l>" : "<A-h>"],
+                      ["help.forwardOne", Commons.I18n.rightToLeft ? "<A-h>" : "<A-l>"],
                       ["help.shuffle", "s"],
                       ["help.repeat", "r"]
                     ]],
@@ -2136,6 +2150,27 @@ Panel {
     color: root.foreground
     font.family: root.bar?.fontFamily ?? Style.font.family
     font.pixelSize: Style.font.bodySmall
+  }
+
+  component SeekControl: Control {
+    required property int modelData
+    required property int seconds
+    readonly property bool pointsLeft: (seconds < 0) !== Commons.I18n.rightToLeft
+    readonly property int magnitude: Math.abs(seconds)
+    readonly property bool alt: magnitude === root.seekAltStep
+    readonly property bool shifted: magnitude === root.seekShiftStep
+    readonly property string key: pointsLeft ? "h" : "l"
+
+    horizontalPadding: Style.space(4)
+    iconText: (pointsLeft ? "◀" : "▶")
+      .repeat(alt ? 2 : shifted ? 4 : 3)
+    text: alt ? "<A-" + key + ">" : shifted ? key.toUpperCase() : key
+    tooltipText: alt ? strings.t(seconds < 0 ? "help.backOne" : "help.forwardOne")
+      : strings.t(seconds < 0 ? "help.back" : "help.forward")
+        .arg(Commons.I18n.formatNumber(magnitude))
+    Accessible.name: tooltipText + " (" + text + ")"
+    enabled: root.canSeek
+    onClicked: root.player.seek(seconds)
   }
 
   component Control: Button {

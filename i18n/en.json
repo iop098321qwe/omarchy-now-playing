@@ -23,6 +23,8 @@
   "help.previousTrack": "Go to the previous track",
   "help.back": "Skip back %1 seconds",
   "help.forward": "Skip forward %1 seconds",
+  "help.backOne": "Skip back 1 second",
+  "help.forwardOne": "Skip forward 1 second",
   "help.shuffle": "Turn shuffle on or off",
   "help.repeat": "Cycle through repeat modes",
   "help.volume": "Volume",

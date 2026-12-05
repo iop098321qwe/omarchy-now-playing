@@ -15,3 +15,4 @@ x 2026-12-05 2026-12-04 overhaul the documentation and use guides to be more tho
 x 2026-12-05 2026-12-03 make clickable buttons more obvious within the widget with highlighting and/or button borders #fix @fix
 x 2026-12-05 2026-12-03 add visualizer or something more to fill in some of the empty space in the opened widget, moving the carousel wheel to the left, and the visualizer to the right of it #feat @feat
 x 2026-12-05 2026-12-05 change buttons besides 'set up Spotify' and 'open' buttons to symbols, change 'Set up Spotify' to read as something different and move it away from sybmol buttons, and change the open button to a an 'external link' symbol but keep the `(o)` hint (all buttons should keep the keybind hint) #fix @fix
+x 2026-12-05 2026-12-03 add `shift+a` keybind (`A`) to select profile playlists to add the current song to if Spotify is focused in the now playing. If this is not possible, please tell me. #feat @feat

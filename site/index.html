@@ -18,7 +18,7 @@
       
       
       
-        <link rel="next" href="./spotify-setup/">
+        <link rel="next" href="./controls/">
       
       
         
@@ -309,10 +309,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#install-and-open-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Install
+        Install and open the panel
       </span>
     </span>
   </a>
@@ -320,10 +320,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#controls" class="md-nav__link">
+  <a href="#open-the-panel-from-anywhere" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Controls
+        Open the panel from anywhere
       </span>
     </span>
   </a>
@@ -331,10 +331,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#spotify-liked-songs" class="md-nav__link">
+  <a href="#if-the-bar-has-no-track-or-app-icon" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Spotify Liked Songs
+        If the bar has no track or app icon
       </span>
     </span>
   </a>
@@ -356,14 +356,14 @@
   
   
     <li class="md-nav__item">
-      <a href="./spotify-setup/" class="md-nav__link">
+      <a href="./controls/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Spotify setup
+  Playback controls
 
     
   </span>
@@ -382,14 +382,14 @@
   
   
     <li class="md-nav__item">
-      <a href="./AGENTS/" class="md-nav__link">
+      <a href="./spotify-setup/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Contributing
+  Spotify setup
 
     
   </span>
@@ -442,10 +442,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#install-and-open-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Install
+        Install and open the panel
       </span>
     </span>
   </a>
@@ -453,10 +453,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#controls" class="md-nav__link">
+  <a href="#open-the-panel-from-anywhere" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Controls
+        Open the panel from anywhere
       </span>
     </span>
   </a>
@@ -464,10 +464,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#spotify-liked-songs" class="md-nav__link">
+  <a href="#if-the-bar-has-no-track-or-app-icon" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Spotify Liked Songs
+        If the bar has no track or app icon
       </span>
     </span>
   </a>
@@ -502,48 +502,41 @@
   
 
 
-<h1 id="omarchy-now-playing">Omarchy Now Playing<a class="headerlink" href="#omarchy-now-playing" title="Permanent link">&para;</a></h1>
-<p>Keyboard-driven now-playing controls for the Omarchy shell.</p>
-<p><a href="https://iop098321qwe.github.io/omarchy-now-playing/">Documentation</a></p>
-<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
+<h1 id="get-started-with-now-playing">Get started with Now Playing<a class="headerlink" href="#get-started-with-now-playing" title="Permanent link">&para;</a></h1>
+<p>Now Playing puts track details and playback controls in the Omarchy bar.
+It works with desktop apps and browsers that expose an MPRIS media player.</p>
+<h2 id="install-and-open-the-panel">Install and open the panel<a class="headerlink" href="#install-and-open-the-panel" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Install and enable the widget:</li>
+</ol>
+<p>The installation command is shown on one line for easy copying.</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>omarchy<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>https://github.com/iop098321qwe/omarchy-now-playing<span class="w"> </span>--enable
 </span></code></pre></div>
-<p>The widget defaults to the right side of the bar. Its icon follows the
-currently playing app and keeps the last playback icon when nothing is
-playing. Left-click to open the panel. Right-click to hide or restore the
-track and artist text; this preference is saved.</p>
-<p>Installed web apps can supply their site icon through their desktop
-entry. For a browser that reports an HTTPS page URL, the widget tries
-the site's <code>/favicon.ico</code>. If there is no usable app icon, the widget
-tries the player's artwork before showing the generic playback symbol.
-Remote images use Python 3 and curl. No browser extension is required.</p>
-<p>For a global shortcut, add this to <code>~/.config/hypr/bindings.lua</code>:</p>
+<ol>
+<li>Start playback in a supported app, then look for the track on the right
+   side of the bar.</li>
+<li>Left-click the widget to open the panel. Press <code>?</code> to see the shortcuts
+   without leaving the panel.</li>
+</ol>
+<p>Right-click the widget to switch between the icon-only view and the
+track-and-artist view. Now Playing remembers your choice.</p>
+<h2 id="open-the-panel-from-anywhere">Open the panel from anywhere<a class="headerlink" href="#open-the-panel-from-anywhere" title="Permanent link">&para;</a></h2>
+<p>Add this binding to <code>~/.config/hypr/bindings.lua</code>:</p>
 <div class="language-lua highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">o</span><span class="p">.</span><span class="nf">bind</span><span class="p">(</span><span class="s2">"SUPER + CTRL + M"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Now Playing"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">panel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"grymm.now-playing"</span><span class="w"> </span><span class="p">})</span>
 </span></code></pre></div>
-<h2 id="controls">Controls<a class="headerlink" href="#controls" title="Permanent link">&para;</a></h2>
+<p>With the panel open, you can switch media sources or jump back to the
+selected app. See <a href="controls/">Playback controls</a> for the shortcuts and
+what happens when the player is paused.</p>
+<h2 id="if-the-bar-has-no-track-or-app-icon">If the bar has no track or app icon<a class="headerlink" href="#if-the-bar-has-no-track-or-app-icon" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>?</code>: show or hide shortcut hints.</li>
-<li><code>Space</code>: play or pause.</li>
-<li><code>o</code>: focus the selected media source's app on its workspace, even when
-  paused or stopped. Opens its scratchpad if needed. If the app's window
-  can't be identified, focus stays where it is.</li>
-<li><code>j</code> / <code>k</code>: next or previous track.</li>
-<li><code>Shift+J</code> / <code>Shift+K</code>: switch players. Up and Down also switch players.</li>
-<li><code>h</code> / <code>l</code>: seek backward or forward 5 seconds.</li>
-<li><code>Shift+H</code> / <code>Shift+L</code>: seek backward or forward 15 seconds.</li>
-<li><code>-</code> / <code>+</code>: lower or raise player volume.</li>
-<li><code>m</code> or the panel's Mute/Unmute button: toggle system output mute.</li>
-<li><code>s</code> / <code>r</code>: toggle shuffle or cycle repeat mode.</li>
-<li><code>a</code>: toggle the selected Spotify track in Liked Songs.</li>
-<li><code>Tab</code> / <code>Shift+Tab</code>: switch to the next or previous bar panel.</li>
-<li><code>Esc</code> or any unassigned key received by the panel: close the panel.</li>
+<li>If there is no track, start playback and check that your app exposes an
+  MPRIS player. The available actions depend on what that player supports.</li>
+<li>If the track appears with a generic icon, playback controls can still
+  work. Downloading remote artwork and website icons requires Python 3 and
+  curl; it does not require a browser extension.</li>
 </ul>
-<p>Playback controls depend on what the selected MPRIS player supports.
-System mute works even when no player is open.</p>
-<h2 id="spotify-liked-songs">Spotify Liked Songs<a class="headerlink" href="#spotify-liked-songs" title="Permanent link">&para;</a></h2>
-<p>Follow the <a href="https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/">Spotify setup guide</a> to connect your account.
-Then press <code>a</code> or click the Spotify button to add or remove the selected
-track from Liked Songs. Other playlists are not supported.</p>
+<p>To manage your Spotify library from the panel, follow
+<a href="spotify-setup/">Set up Spotify</a>.</p>
 
 
 
@@ -584,13 +577,13 @@ track from Liked Songs. Other playlists are not supported.</p>
         
         
           
-          <a href="./spotify-setup/" class="md-footer__link md-footer__link--next" aria-label="Next: Spotify setup">
+          <a href="./controls/" class="md-footer__link md-footer__link--next" aria-label="Next: Playback controls">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Spotify setup
+                Playback controls
               </div>
             </div>
             <div class="md-footer__button md-icon">

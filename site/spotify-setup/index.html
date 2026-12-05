@@ -17,10 +17,8 @@
       
       
       
-        <link rel="prev" href="./..">
+        <link rel="prev" href="../controls/">
       
-      
-        <link rel="next" href="../AGENTS/">
       
       
         
@@ -275,6 +273,32 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playback controls
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -348,6 +372,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#see-whats-playing-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        See what's playing next
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-liked-songs" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -373,32 +408,6 @@
   
 </nav>
       
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../AGENTS/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Contributing
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -448,6 +457,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Connect for the first time
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#see-whats-playing-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        See what's playing next
       </span>
     </span>
   </a>
@@ -505,8 +525,8 @@
 
 
 <h1 id="set-up-spotify">Set up Spotify<a class="headerlink" href="#set-up-spotify" title="Permanent link">&para;</a></h1>
-<p>Connect Spotify to add and remove tracks from <strong>Liked Songs</strong> in Now Playing.
-This integration does not edit other playlists.</p>
+<p>Connect Spotify to preview the next track and manage <strong>Liked Songs</strong> in Now
+Playing. This integration does not edit other playlists.</p>
 <h2 id="connect-for-the-first-time">Connect for the first time<a class="headerlink" href="#connect-for-the-first-time" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open Now Playing while Spotify is selected, then press <code>a</code> or click
@@ -525,16 +545,28 @@ This integration does not edit other playlists.</p>
    select <strong>Connect</strong> or press Enter. You don't need the client secret.</p>
 </li>
 <li>
-<p>In the browser, sign in to the account whose Liked Songs you want to
-   manage. Approve the request to read and modify your library. Once
+<p>In the browser, sign in to the account you use for playback. Approve
+   access to read playback state and read and modify your library. Once
    authorization succeeds, the setup window closes automatically.</p>
 </li>
 </ol>
+<h2 id="see-whats-playing-next">See what's playing next<a class="headerlink" href="#see-whats-playing-next" title="Permanent link">&para;</a></h2>
+<p>The track wheel shows the current track in the middle, the previous one
+above if Now Playing observed it, and the next queued item below when
+Spotify provides it. Press <code>j</code> for next or <code>k</code> for previous. Spotify may
+restart the current track on the first press of <code>k</code>; the wheel moves when
+the track changes.</p>
+<p>While the Spotify panel is open, Now Playing buffers up to 20 upcoming
+items for the wheel and refills when 10 or fewer remain. The wheel keeps
+using cached items while the refill runs. A shorter Spotify queue may
+provide fewer items.</p>
+<p>If you connected Spotify before queue support was added, press <code>Shift+S</code>
+or click <strong>Set up Spotify</strong> and connect again to grant playback access.</p>
 <h2 id="use-liked-songs">Use Liked Songs<a class="headerlink" href="#use-liked-songs" title="Permanent link">&para;</a></h2>
-<p>Now Playing checks the track's library status when you open the panel or
-when the selected track changes while the panel is open. Press <code>a</code> or click
-the Spotify button to toggle that status. <strong>Liked</strong> or <strong>Removed</strong> appears
-after Spotify confirms the change.</p>
+<p>Now Playing checks the track's library status after it stays selected for
+about two seconds. Press <code>a</code> or click the Spotify button to toggle that
+status without waiting for the automatic check. <strong>Liked</strong> or <strong>Removed</strong>
+appears after Spotify confirms the change.</p>
 <h2 id="reconnect-or-troubleshoot">Reconnect or troubleshoot<a class="headerlink" href="#reconnect-or-troubleshoot" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Spotify asks you to reconnect:</strong> Press <code>a</code> or click <strong>Set up Spotify</strong>
@@ -591,7 +623,7 @@ after Spotify confirms the change.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="./.." class="md-footer__link md-footer__link--prev" aria-label="Previous: Get started">
+          <a href="../controls/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Playback controls">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -601,27 +633,11 @@ after Spotify confirms the change.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Get started
+                Playback controls
               </div>
             </div>
           </a>
         
-        
-          
-          <a href="../AGENTS/" class="md-footer__link md-footer__link--next" aria-label="Next: Contributing">
-            <div class="md-footer__title">
-              <span class="md-footer__direction">
-                Next
-              </span>
-              <div class="md-ellipsis">
-                Contributing
-              </div>
-            </div>
-            <div class="md-footer__button md-icon">
-              
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </div>
-          </a>
         
       </nav>
     

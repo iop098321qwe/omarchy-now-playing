@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.0](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.7...v0.1.0) (2026-12-05)
+
+### Features
+
+* **panel:** add an animated playback waveform beside the carousel ([06b9c01](https://github.com/iop098321qwe/omarchy-now-playing/commit/06b9c019328a8fe12c316f708ba9722ae98bc4e3))
+* **panel:** add seek buttons for 1-, 5-, and 30-second jumps ([3965204](https://github.com/iop098321qwe/omarchy-now-playing/commit/3965204bf31b1ed8d6e5f9fe9fc07cfe360e929f))
+
+### Bug Fixes
+
+* **panel:** keep playback controls visible in a compact layout ([9c3660b](https://github.com/iop098321qwe/omarchy-now-playing/commit/9c3660b2ad92d75f19a72905b53cc97d1507b0a6))
+* **panel:** keep playback paused when skipping tracks ([a1e2743](https://github.com/iop098321qwe/omarchy-now-playing/commit/a1e274380c5371f6cd57d8e672222a7d5999e528))
+* **spotify:** show pending Like status and confirm it sooner ([044880b](https://github.com/iop098321qwe/omarchy-now-playing/commit/044880b2a33e37a0cbafaf2b880cb190a99c2ecd))
+* **widget:** match Omarchy panel button styling ([5c69b37](https://github.com/iop098321qwe/omarchy-now-playing/commit/5c69b3735b01fa30b10ef45e121e277f178b4714))
+
 ## [0.0.7](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.6...v0.0.7) (2026-12-05)
 
 ### Documentation

@@ -1,6 +1,6 @@
 {
   "name": "omarchy-now-playing",
-  "version": "0.0.7",
+  "version": "0.1.0",
   "description": "Keyboard-driven now-playing controls for the Omarchy shell.",
   "main": "index.js",
   "scripts": {

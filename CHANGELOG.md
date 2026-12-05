@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.7](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.6...v0.0.7) (2026-12-05)
+
+### Documentation
+
+* **guide:** organize Now Playing help by task ([b52ad14](https://github.com/iop098321qwe/omarchy-now-playing/commit/b52ad14bd820502b8cfc69f43ef1bf5d25e49e49))
+* **readme:** introduce Now Playing and link to the guides ([832c125](https://github.com/iop098321qwe/omarchy-now-playing/commit/832c1250a30e0ee523fd13125d2ea72863b9a018))
+
 ## [0.0.6](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.5...v0.0.6) (2026-12-05)
 
 ### Features

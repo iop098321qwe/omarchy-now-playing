@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.1](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.1.0...v0.1.1) (2026-12-05)
+
+### Features
+
+* **panel:** show installed version and available updates ([5001cf0](https://github.com/iop098321qwe/omarchy-now-playing/commit/5001cf0dce6247cf1479bfbf357a35fb8d8d4949))
+* **spotify:** add tracks to playlists with Shift+A ([d7775ef](https://github.com/iop098321qwe/omarchy-now-playing/commit/d7775ef99f103f2c19b6bd67af032404d9085314))
+
 ## [0.1.0](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.0.7...v0.1.0) (2026-12-05)
 
 ### Features

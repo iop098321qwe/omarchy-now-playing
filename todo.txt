@@ -1,3 +1,4 @@
 (B) 2026-12-03 add `shift+a` keybind (`A`) to select profile playlists to add the current song to if Spotify is focused in the now playing. If this is not possible, please tell me. #feat @feat
 (C) 2026-12-03 add version number (based on release of currently installed plugin) to be displayed when the widget is open and also show an icon when an update is available checking only every 4 hours if connected to the network #feat @feat
 (A) 2026-12-05 change buttons besides 'set up Spotify' and 'open' buttons to symbols, change 'Set up Spotify' to read as something different and move it away from sybmol buttons, and change the open button to a an 'external link' symbol but keep the `(o)` hint (all buttons should keep the keybind hint) #fix @fix
+(C) 2026-12-05 fix volume control for paused media sometimes showing max at 100% instead of 150% #fix @fix

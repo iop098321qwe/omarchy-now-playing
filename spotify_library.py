@@ -1,4 +1,4 @@
-"""Authorize Spotify and check or toggle a track in the user's library."""
+"""Authorize Spotify, read the queue, and manage Liked Songs."""
 
 import argparse
 import base64
@@ -20,6 +20,9 @@ from urllib.request import Request, urlopen
 
 REDIRECT = "http://127.0.0.1:8765/callback"
 ACCOUNTS = "https://accounts.spotify.com"
+API = "https://api.spotify.com/v1"
+QUEUE_SCOPE = "user-read-playback-state"
+QUEUE_LIMIT = 20
 SETUP_DOCS = "https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/"
 DASHBOARD = "https://developer.spotify.com/dashboard"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -77,7 +80,7 @@ def authorize(client_id):
         "client_id": client_id,
         "response_type": "code",
         "redirect_uri": REDIRECT,
-        "scope": "user-library-read user-library-modify",
+        "scope": f"user-library-read user-library-modify {QUEUE_SCOPE}",
         "state": state,
         "code_challenge_method": "S256",
         "code_challenge": challenge.rstrip(b"=").decode(),
@@ -101,7 +104,7 @@ def authorize(client_id):
     print("Spotify authorization saved.")
 
 
-def library_status(track, toggle):
+def access_token():
     credentials = json.loads(TOKEN.read_text())
     client_id = credentials["client_id"]
     refresh = credentials["refresh_token"]
@@ -115,9 +118,34 @@ def library_status(track, toggle):
         raise
     if tokens.get("refresh_token", refresh) != refresh:
         store_authorization(client_id, tokens["refresh_token"])
+    return tokens["access_token"]
+
+
+def queue_status():
+    request = Request(
+        f"{API}/me/player/queue",
+        headers={"Authorization": f"Bearer {access_token()}"},
+    )
+    with urlopen(request, timeout=10) as response:
+        data = json.loads(response.read(1024 * 1024))
+    entries = []
+    for item in data["queue"][:QUEUE_LIMIT]:
+        artists = ", ".join(artist["name"] for artist in item.get("artists", []))
+        entries.append({
+            "uri": item.get("uri", ""),
+            "title": item.get("name", "")[:256],
+            "artist": (artists or item.get("show", {}).get("name", ""))[:256],
+        })
+    return {
+        "current": (data["currently_playing"] or {}).get("uri", ""),
+        "entries": entries,
+    }
+
+
+def library_status(track, toggle):
     query = urlencode({"uris": f"spotify:track:{track}"})
-    library = "https://api.spotify.com/v1/me/library"
-    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    library = f"{API}/me/library"
+    headers = {"Authorization": f"Bearer {access_token()}"}
     request = Request(f"{library}/contains?{query}", headers=headers)
     with urlopen(request, timeout=10) as response:
         result = json.loads(response.read(256))
@@ -139,18 +167,20 @@ def library_status(track, toggle):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("authorize", "setup", "client-id", "status", "toggle"))
+    parser.add_argument("action", choices=(
+        "authorize", "setup", "client-id", "status", "toggle", "queue",
+    ))
     parser.add_argument("id", nargs="?")
     args = parser.parse_args()
-    if args.action in ("setup", "client-id"):
+    if args.action in ("setup", "client-id", "queue"):
         if args.id is not None:
-            parser.error("Setup does not take a Spotify ID.")
+            parser.error(f"{args.action} does not take a Spotify ID.")
     elif not args.id:
         parser.error("A Spotify ID is required.")
     length = 32 if args.action == "authorize" else 22
     if args.id and not re.fullmatch(rf"[A-Za-z0-9]{{{length}}}", args.id):
         parser.error("Invalid Spotify ID.")
-    if args.action in ("status", "toggle") and not TOKEN.is_file():
+    if args.action in ("status", "toggle", "queue") and not TOKEN.is_file():
         return 3
 
     try:
@@ -168,14 +198,21 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if args.action == "authorize":
                 authorize(args.id)
+            elif args.action == "queue":
+                print(json.dumps(queue_status()))
             else:
                 return 0 if library_status(args.id, args.action == "toggle") else 4
     except AuthorizationRequired:
         return 3
     except HTTPError as error:
+        if args.action == "queue" and error.code == 429:
+            retry_after = error.headers.get("Retry-After", "")
+            print(retry_after if retry_after.isdecimal() else "30")
+            return 5
         print(f"Spotify request failed (HTTP {error.code}).")
-        return 3 if args.action in ("status", "toggle") and error.code in (401, 403) else 1
-    except (OSError, URLError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        return 3 if args.action in ("status", "toggle", "queue") and error.code in (401, 403) else 1
+    except (OSError, URLError, ValueError, KeyError, TypeError,
+            AttributeError, subprocess.SubprocessError) as error:
         print(f"Spotify operation failed ({type(error).__name__}).")
         return 1
     return 0

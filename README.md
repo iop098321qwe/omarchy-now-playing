@@ -48,10 +48,16 @@ o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
 Playback controls depend on what the selected MPRIS player supports.
 System mute works even when no player is open.
 
-## Spotify Liked Songs
+## Spotify queue and Liked Songs
 
 Follow the [Spotify setup guide][spotify-setup] to connect your account.
-Then press `a` or click the Spotify button to add or remove the selected
+When Spotify is selected, the track wheel shows the current track between
+the previous track and the next queued item, when known. Press `j` to go
+forward or `k` to go back. The wheel uses cached Spotify queue entries to
+show the next track as playback advances.
+Reconnect if you set up Spotify before queue support was added.
+
+Press `a` or click the Spotify button to add or remove the selected
 track from Liked Songs. Other playlists are not supported.
 
 [spotify-setup]: https://iop098321qwe.github.io/omarchy-now-playing/spotify-setup/

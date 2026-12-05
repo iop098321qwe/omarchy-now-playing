@@ -1,7 +1,7 @@
 # Set up Spotify
 
-Connect Spotify to add and remove tracks from **Liked Songs** in Now Playing.
-This integration does not edit other playlists.
+Connect Spotify to preview the next track and manage **Liked Songs** in Now
+Playing. This integration does not edit other playlists.
 
 ## Connect for the first time
 
@@ -19,16 +19,32 @@ This integration does not edit other playlists.
 3. Copy the app's **Client ID**, paste it into the setup window, and
    select **Connect** or press Enter. You don't need the client secret.
 
-4. In the browser, sign in to the account whose Liked Songs you want to
-   manage. Approve the request to read and modify your library. Once
+4. In the browser, sign in to the account you use for playback. Approve
+   access to read playback state and read and modify your library. Once
    authorization succeeds, the setup window closes automatically.
+
+## See what's playing next
+
+The track wheel shows the current track in the middle, the previous one
+above if Now Playing observed it, and the next queued item below when
+Spotify provides it. Press `j` for next or `k` for previous. Spotify may
+restart the current track on the first press of `k`; the wheel moves when
+the track changes.
+
+While the Spotify panel is open, Now Playing buffers up to 20 upcoming
+items for the wheel and refills when 10 or fewer remain. The wheel keeps
+using cached items while the refill runs. A shorter Spotify queue may
+provide fewer items.
+
+If you connected Spotify before queue support was added, press `Shift+S`
+or click **Set up Spotify** and connect again to grant playback access.
 
 ## Use Liked Songs
 
-Now Playing checks the track's library status when you open the panel or
-when the selected track changes while the panel is open. Press `a` or click
-the Spotify button to toggle that status. **Liked** or **Removed** appears
-after Spotify confirms the change.
+Now Playing checks the track's library status after it stays selected for
+about two seconds. Press `a` or click the Spotify button to toggle that
+status without waiting for the automatic check. **Liked** or **Removed**
+appears after Spotify confirms the change.
 
 ## Reconnect or troubleshoot
 

@@ -52,11 +52,18 @@ or release automation.
 - `AGENTS.md`: AI coding agent instructions for this repository.
 - `LICENSE`: Project license text.
 - `Panel.qml`: Bar widget, keyboard panel, and playback controls.
-- `README.md`: Installation and shortcut guide.
+- `README.md`: Project introduction and documentation links.
 - `commitlint.config.cjs`: Conventional Commit rules.
-- `docs/controls.md`: Playback shortcuts, source selection, and audio controls.
-- `docs/index.md`: Installation and first-use guide for the documentation site.
-- `docs/spotify-setup.md`: Spotify authorization and troubleshooting guide.
+- `docs/audio.md`: Player volume and system mute.
+- `docs/bar-and-shortcut.md`: Bar appearance and global shortcut.
+- `docs/controls.md`: Playback shortcuts.
+- `docs/index.md`: Documentation landing page.
+- `docs/installation.md`: Installation and first use.
+- `docs/media-sources.md`: Select players and return to their windows.
+- `docs/spotify-playback.md`: Spotify queue and Liked Songs.
+- `docs/spotify-setup.md`: Spotify authorization.
+- `docs/spotify-troubleshooting.md`: Reconnection and authorization help.
+- `docs/troubleshooting.md`: Troubleshoot playback and bar display.
 - `done.txt`: Root completed task list placeholder for bootstrap workflows.
 - `i18n/en.json`: English text and shortcut hints.
 - `inbox.txt.tuxedo-lock`: Blank Tuxedo inbox lock placeholder.
@@ -84,12 +91,13 @@ or release automation.
 - `git diff --stat`: review the size and spread of pending changes.
 - `git log --oneline --decorate -5`: inspect recent commit history.
 - `omarchy plugin validate <staging-directory>`: validate the staged plugin.
-- `.venv/bin/zensical build --clean`: regenerate the documentation.
 
 ## Testing
 
 - Validate the manifest and exercise keyboard controls in a running Omarchy
   session. No automated plugin test suite is configured.
+- For docs-only changes, check navigation targets, relative links, and
+  `git diff --check` without building the site.
 
 ## Linting and Formatting
 
@@ -98,8 +106,11 @@ or release automation.
 
 ## CI and Release
 
-- The documentation workflow builds and deploys on pushes to `main` or
-  `master` when GitHub Pages is configured for GitHub Actions.
+- Reserve Zensical builds for release publishing. GitHub Actions builds
+  and deploys on pushes to `main` or `master` when GitHub Pages is
+  configured for GitHub Actions.
+- Edit `docs/` and `zensical.toml` for documentation changes. Do not run
+  local site builds or manually change generated files in `site/`.
 
 - Use Conventional Commits for every authored commit, including
   documentation: `type(scope): subject`. Omit the scope when it

@@ -11,9 +11,24 @@ repo_url = "https://github.com/iop098321qwe/omarchy-now-playing"
 # edit_uri = "edit/main/docs/"
 
 nav = [
-  { "Get started" = "index.md" },
-  { "Playback controls" = "controls.md" },
-  { "Spotify setup" = "spotify-setup.md" },
+  { "Overview" = "index.md" },
+  { "Get started" = [
+    { "Installation and first use" = "installation.md" },
+  ] },
+  { "Use Now Playing" = [
+    { "Playback shortcuts" = "controls.md" },
+    { "Media sources" = "media-sources.md" },
+    { "Volume and mute" = "audio.md" },
+    { "Bar display and global shortcut" = "bar-and-shortcut.md" },
+  ] },
+  { "Spotify" = [
+    { "Connect your account" = "spotify-setup.md" },
+    { "Queue and Liked Songs" = "spotify-playback.md" },
+  ] },
+  { "Troubleshooting" = [
+    { "Player detection, controls, and icons" = "troubleshooting.md" },
+    { "Spotify connection" = "spotify-troubleshooting.md" },
+  ] },
 ]
 
 # extra_css = ["stylesheets/extra.css"]
@@ -43,7 +58,6 @@ features = [
   # "navigation.instant.progress",
   "navigation.path",
   # "navigation.prune",
-  "navigation.sections",
   # "navigation.tabs",
   # "navigation.tabs.sticky",
   "navigation.top",

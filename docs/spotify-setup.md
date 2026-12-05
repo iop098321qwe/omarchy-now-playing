@@ -23,43 +23,5 @@ Playing. This integration does not edit other playlists.
    access to read playback state and read and modify your library. Once
    authorization succeeds, the setup window closes automatically.
 
-## See what's playing next
-
-The track wheel shows the current track in the middle, the previous one
-above if Now Playing observed it, and the next queued item below when
-Spotify provides it. Press `j` for next or `k` for previous. Spotify may
-restart the current track on the first press of `k`; the wheel moves when
-the track changes.
-
-While the Spotify panel is open, Now Playing buffers up to 20 upcoming
-items for the wheel and refills when 10 or fewer remain. The wheel keeps
-using cached items while the refill runs. A shorter Spotify queue may
-provide fewer items.
-
-If you connected Spotify before queue support was added, press `Shift+S`
-or click **Set up Spotify** and connect again to grant playback access.
-
-## Use Liked Songs
-
-Now Playing checks the track's library status after it stays selected for
-about two seconds. Press `a` or click the Spotify button to toggle that
-status without waiting for the automatic check. **Liked** or **Removed**
-appears after Spotify confirms the change.
-
-## Reconnect or troubleshoot
-
-- **Spotify asks you to reconnect:** Press `a` or click **Set up Spotify**
-  again. Use the prefilled client ID or replace it, then select **Connect**.
-  This also applies if your authorization expires or you previously granted
-  only the permission to modify your library.
-- **You want to change the client ID:** Press `Shift+S` or click **Set up
-  Spotify** while Spotify is selected, even if the current connection works.
-  The old connection is replaced only after Spotify approves the new one.
-- **Spotify rejects the redirect URI:** Confirm the registered value is
-  exactly `http://127.0.0.1:8765/callback` and that you used the client ID
-  for that app.
-- **Spotify denies access:** Check the app's development-mode user list and
-  confirm that you signed in to the Spotify account you intended to use.
-
-To disconnect, remove the app from your
-[Spotify account's app permissions](https://www.spotify.com/account/apps/).
+Once connected, see [Queue and Liked Songs](spotify-playback.md). If
+authorization fails, see [Spotify troubleshooting](spotify-troubleshooting.md).

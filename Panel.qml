@@ -25,6 +25,10 @@ Panel {
   property var playbackHistory: []
   property bool hintsVisible: false
   property string spotifyNoticeKey: ""
+  property string playlistTrack: ""
+  property string playlistTrackTitle: ""
+  property var playlistEntries: []
+  property var playlistRequest: []
   property var spotifyLiked: null
   property bool spotifyNeedsSetup: false
   property bool spotifyConnected: false
@@ -67,6 +71,9 @@ Panel {
   readonly property string imageScript: decodeURIComponent(
     Qt.resolvedUrl("media_icon.py").toString().replace(/^(?:file|qs):\/\//, ""))
   readonly property bool iconOnly: settings?.iconOnly === true
+  readonly property bool updateChecksEnabled: settings?.checkForUpdates !== false
+  property string installedVersion: ""
+  property string updateVersion: ""
   readonly property color foreground: bar?.foreground ?? Commons.Color.foreground
   readonly property bool playing: !!player?.isPlaying
   readonly property var spotifyPlayer: players.find(
@@ -406,7 +413,42 @@ Panel {
     playingNames = nowPlaying
   }
 
-  Component.onCompleted: updatePlaybackHistory()
+  Component.onCompleted: {
+    updatePlaybackHistory()
+    releaseStatusProcess.running = true
+  }
+
+  onUpdateChecksEnabledChanged: {
+    releaseStatusTimer.stop()
+    if (updateChecksEnabled)
+      releaseStatusProcess.running = true
+  }
+
+  Timer {
+    id: releaseStatusTimer
+    interval: 4 * 60 * 60 * 1000
+    onTriggered: releaseStatusProcess.running = true
+  }
+
+  Process {
+    id: releaseStatusProcess
+    command: ["python3", decodeURIComponent(
+      Qt.resolvedUrl("release_status.py").toString().replace(/^(?:file|qs):\/\//, ""))]
+      .concat(root.updateChecksEnabled ? ["--check"] : [])
+    stdout: SplitParser {
+      onRead: function(line) {
+        const result = JSON.parse(line)
+        if (result.installed !== undefined) root.installedVersion = result.installed
+        else {
+          root.updateVersion = result.update
+          releaseStatusTimer.interval = result.delay * 1000
+        }
+      }
+    }
+    onExited: {
+      if (root.updateChecksEnabled) releaseStatusTimer.restart()
+    }
+  }
   onPlayersChanged: {
     updatePlaybackHistory()
     if (!players.some(p => p.dbusName === selectedPlayer)) selectedPlayer = ""
@@ -418,6 +460,7 @@ Panel {
       root.bar?.releasePopout(root)
       selectedPlayer = ""
       hintsVisible = false
+      closePlaylistPicker()
       spotifyNoticeTimer.stop()
       spotifyNoticeKey = ""
     } else {
@@ -433,6 +476,10 @@ Panel {
     spotifyLiked = null
     spotifyNoticeTimer.stop()
     scheduleSpotifyStatus()
+  }
+
+  onSpotifySelectedChanged: {
+    if (!spotifySelected) closePlaylistPicker()
   }
 
   onSpotifyQueueActiveChanged: {
@@ -604,7 +651,15 @@ Panel {
   }
 
   function flushSpotifyRequests() {
-    if (spotifyLibrary.running || spotifyAuthorization.running || spotifyQueueProcess.running) return
+    if (spotifyLibrary.running || spotifyAuthorization.running
+        || spotifyQueueProcess.running || spotifyPlaylists.running) return
+    if (playlistRequest.length) {
+      spotifyPlaylists.action = playlistRequest[0]
+      spotifyPlaylists.command = ["python3", spotifyScript, ...playlistRequest]
+      playlistRequest = []
+      spotifyPlaylists.running = true
+      return
+    }
     if (spotifyTogglePending) {
       const track = spotifyTogglePending
       spotifyTogglePending = ""
@@ -632,6 +687,58 @@ Panel {
     flushSpotifyRequests()
   }
 
+  function openPlaylistPicker() {
+    if (!spotifyTrack) {
+      spotifyNotice("spotifyNoTrack")
+      return
+    }
+    if (playlistRequest.length || spotifyPlaylists.running) return
+    playlistTrack = spotifyTrack
+    playlistTrackTitle = title || strings.t("untitled")
+    playlistRequest = ["playlists"]
+    flushSpotifyRequests()
+  }
+
+  function closePlaylistPicker() {
+    playlistTrack = ""
+    playlistEntries = []
+    if (playlistRequest[0] === "playlists") playlistRequest = []
+  }
+
+  function addToPlaylist() {
+    const entry = playlistList.currentItem?.modelData
+    if (!entry || !playlistTrack || !spotifySelected) return
+    playlistRequest = ["playlist-add", playlistTrack, entry.id]
+    closePlaylistPicker()
+    flushSpotifyRequests()
+  }
+
+  Process {
+    id: spotifyPlaylists
+    property string action: ""
+    stdout: StdioCollector { id: playlistOutput }
+    onExited: function(code, status) {
+      Qt.callLater(root.flushSpotifyRequests)
+      if (action === "playlists" && !root.playlistTrack) return
+      if (status === 0 && code === 0 && action === "playlists") {
+        const entries = JSON.parse(playlistOutput.text)
+        if (entries.length) {
+          root.playlistEntries = entries
+          playlistList.currentIndex = 0
+          return
+        }
+        root.closePlaylistPicker()
+        root.spotifyNotice("playlistEmpty")
+        return
+      }
+      root.closePlaylistPicker()
+      const message = status === 0 && code === 3 ? "playlistReconnect"
+        : status === 0 && code === 0 ? "playlistAdded"
+        : action === "playlists" ? "playlistLoadFailed" : "playlistAddFailed"
+      root.spotifyNotice(message)
+    }
+  }
+
   function startSpotifySetup() {
     if (!spotifySetupWindow.visible) {
       clientId.text = ""
@@ -650,7 +757,7 @@ Panel {
 
   function authorizeSpotify() {
     if (!clientId.acceptableInput || spotifyAuthorization.running || spotifyLibrary.running
-        || spotifyQueueProcess.running) return
+        || spotifyQueueProcess.running || spotifyPlaylists.running) return
     spotifySetupFeedback = "spotifyAuthorizing"
     spotifyAuthorization.command = ["python3", spotifyScript, "authorize", clientId.text]
     spotifyAuthorization.running = true
@@ -675,7 +782,8 @@ Panel {
       return
     }
     spotifyQueuePending = true
-    if (spotifyQueueProcess.running || spotifyLibrary.running || spotifyAuthorization.running)
+    if (spotifyQueueProcess.running || spotifyLibrary.running
+        || spotifyAuthorization.running || spotifyPlaylists.running)
       return
     const now = Date.now()
     const wait = spotifyQueueRequestedAt + 1000 - now
@@ -1165,6 +1273,19 @@ Panel {
         const dismissHelp = (event.key === Qt.Key_Escape || event.key === Qt.Key_Q)
           && modifiers === Qt.NoModifier
 
+        if (root.playlistTrack) {
+          if (modifiers !== Qt.NoModifier) return
+          if (dismissHelp && !event.isAutoRepeat) root.closePlaylistPicker()
+          else if (event.key === Qt.Key_Down || event.key === Qt.Key_J)
+            playlistList.incrementCurrentIndex()
+          else if (event.key === Qt.Key_Up || event.key === Qt.Key_K)
+            playlistList.decrementCurrentIndex()
+          else if (!event.isAutoRepeat
+              && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter))
+            root.addToPlaylist()
+          return
+        }
+
         if (root.hintsVisible) {
           if (toggleHelp || dismissHelp) {
             if (!event.isAutoRepeat) root.hintsVisible = false
@@ -1229,6 +1350,10 @@ Panel {
             if (!event.isAutoRepeat) root.startSpotifySetup()
             return
           }
+          if (shifted && event.key === Qt.Key_A && root.spotifySelected) {
+            if (!event.isAutoRepeat) root.openPlaylistPicker()
+            return
+          }
         }
 
         if (modifiers === Qt.NoModifier) {
@@ -1267,13 +1392,49 @@ Panel {
 
       Flickable {
         id: viewport
-        anchors.fill: parent
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        anchors.bottom: versionFooter.visible ? versionFooter.top : parent.bottom
+        anchors.bottomMargin: versionFooter.visible ? Style.space(4) : 0
         clip: true
         contentWidth: width
         contentHeight: content.implicitHeight
         flickableDirection: Flickable.VerticalFlick
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+      }
+
+      Row {
+        id: versionFooter
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: Style.space(4)
+        visible: root.installedVersion !== "" && !root.hintsVisible
+          && root.playlistTrack === ""
+
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("release.installed").arg(root.installedVersion)
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+          id: updateIcon
+          visible: root.updateChecksEnabled && root.updateVersion !== ""
+          textFormat: Text.PlainText
+          text: "󰚰"
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          anchors.verticalCenter: parent.verticalCenter
+          Accessible.name: strings.t("release.available").arg(root.updateVersion)
+          QtControls.ToolTip.visible: updateHover.hovered
+          QtControls.ToolTip.text: updateIcon.Accessible.name
+
+          HoverHandler { id: updateHover }
+        }
       }
 
       ColumnLayout {
@@ -1944,6 +2105,77 @@ Panel {
         y: card.y
         width: card.width
         height: card.height
+        z: 1
+        visible: !!root.playlistTrack
+        color: "#80000000"
+        LayoutMirroring.enabled: Commons.I18n.rightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.AllButtons
+        }
+
+        Rectangle {
+          anchors.fill: parent
+          anchors.margins: Style.space(12)
+          radius: Style.cornerRadius
+          color: Commons.Color.popups.background
+          border.color: Qt.alpha(root.foreground, 0.25)
+
+          ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Style.spacing.popupPadding
+
+            Label {
+              Layout.fillWidth: true
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              font.bold: true
+              text: strings.t("playlistTitle").arg(root.playlistTrackTitle)
+            }
+
+            Label {
+              Layout.fillWidth: true
+              wrapMode: Text.Wrap
+              text: strings.t(root.playlistEntries.length
+                ? "playlistControls" : "playlistLoading")
+            }
+
+            ListView {
+              id: playlistList
+              Layout.fillWidth: true
+              Layout.fillHeight: true
+              clip: true
+              model: root.playlistEntries
+              delegate: Rectangle {
+                id: playlistRow
+                required property var modelData
+                width: ListView.view.width
+                height: Style.space(32)
+                color: ListView.isCurrentItem
+                  ? Qt.alpha(root.foreground, 0.15) : "transparent"
+
+                Label {
+                  anchors.fill: parent
+                  anchors.leftMargin: Style.space(8)
+                  verticalAlignment: Text.AlignVCenter
+                  elide: Text.ElideRight
+                  textFormat: Text.PlainText
+                  text: playlistRow.modelData.name
+                }
+              }
+            }
+          }
+        }
+      }
+
+      Rectangle {
+        parent: card.parent
+        x: card.x
+        y: card.y
+        width: card.width
+        height: card.height
         clip: true
         z: 1
         visible: root.hintsVisible
@@ -2034,7 +2266,8 @@ Panel {
                       ["help.close", "Esc"]
                     ]],
                     ["help.spotify", [
-                      ["help.spotifyLike", "a"],
+                       ["help.spotifyLike", "a"],
+                       ["help.spotifyPlaylist", "A"],
                       ["help.spotifySetup", "S"]
                     ]]
                   ]

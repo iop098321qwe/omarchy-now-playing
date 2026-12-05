@@ -23,7 +23,7 @@ nav = [
   ] },
   { "Spotify" = [
     { "Connect your account" = "spotify-setup.md" },
-    { "Queue and Liked Songs" = "spotify-playback.md" },
+    { "Queue, Liked Songs, and playlists" = "spotify-playback.md" },
   ] },
   { "Troubleshooting" = [
     { "Player detection, controls, and icons" = "troubleshooting.md" },

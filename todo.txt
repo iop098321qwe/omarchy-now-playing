@@ -1,0 +1,1 @@
+(A) 2026-12-05 make the now playing widget disappear when there is no media player, which should be considered different from paused, or at least show a generic icon instead of keeping the icon of the last played media where possible #fix @fix

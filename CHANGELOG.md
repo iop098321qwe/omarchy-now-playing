@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.2](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.1.1...v0.1.2) (2026-12-06)
+
+### Bug Fixes
+
+* **bar:** restore the 75% now playing width limit ([e2a8ce2](https://github.com/iop098321qwe/omarchy-now-playing/commit/e2a8ce2f8a55e3849052ba441d930bb5c7ba0967))
+* **spotify:** show the original icon in the bar and panel ([1773d33](https://github.com/iop098321qwe/omarchy-now-playing/commit/1773d33ec0bc7d490b1633978281bc31e439fceb))
+
 ## [0.1.1](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.1.0...v0.1.1) (2026-12-05)
 
 ### Features

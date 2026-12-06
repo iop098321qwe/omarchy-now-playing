@@ -376,8 +376,11 @@ Panel {
     if (!center) return null
     // On notched displays Omarchy puts the groups directly beside each other.
     if (!center.drawn) return 0
-    const sections = center.children.find(item => item.boxStart !== undefined)
-    const end = sections?.children.find(item => item.region === "centerEnd")
+    // Find the region inside the centered group, not the duplicate beside
+    // the right group that Omarchy uses for notched displays.
+    const end = center.children
+      .map(section => section.children.find(item => item.region === "centerEnd"))
+      .find(item => item)
     if (!end) return null
 
     // Measure from the fixed right edge and ignore our own slot's width.
@@ -385,7 +388,7 @@ Panel {
     for (const item of right.children) {
       if (item !== slot && item.visible) rightStart -= item.implicitWidth
     }
-    return rightStart - (center.x + sections.x + end.x + end.width)
+    return rightStart - (center.x + end.parent.x + end.x + end.width)
   }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }

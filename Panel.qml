@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls as QtControls
 import QtQuick.Layouts
@@ -138,6 +139,13 @@ Panel {
 
     const desktopId = (sourcePlayer.desktopEntry || "").replace(/\.desktop$/, "")
     const busId = sourcePlayer.dbusName.split(".")[3] ?? ""
+    if (busId === "spotify") {
+      // Load the packaged icon directly so Omarchy's theme cannot recolor it.
+      const data = StandardPaths.GenericDataLocation
+      const original = String(StandardPaths.locate(data, "pixmaps/spotify-client.png"))
+        || String(StandardPaths.locate(data, "icons/hicolor/48x48/apps/spotify.png"))
+      if (original) return original
+    }
     const entry = webApp || (desktopId && DesktopEntries.byId(desktopId))
       || DesktopEntries.heuristicLookup(desktopId || busId)
       || ((busId === "brave") && DesktopEntries.byId("brave-origin"))

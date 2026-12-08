@@ -31,7 +31,7 @@
     
     
       
-        <title>Queue, Liked Songs, and playlists - Omarchy Now Playing</title>
+        <title>Search, queue, Liked Songs, and playlists - Omarchy Now Playing</title>
       
     
     
@@ -122,7 +122,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Queue, Liked Songs, and playlists
+              Search, queue, Liked Songs, and playlists
             
           </span>
         </div>
@@ -632,7 +632,7 @@
   <span class="md-ellipsis">
     
   
-  Queue, Liked Songs, and playlists
+  Search, queue, Liked Songs, and playlists
 
     
   </span>
@@ -649,7 +649,7 @@
   <span class="md-ellipsis">
     
   
-  Queue, Liked Songs, and playlists
+  Search, queue, Liked Songs, and playlists
 
     
   </span>
@@ -673,6 +673,28 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#search-for-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Search for tracks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#play-now-or-add-to-the-queue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Play now or add to the queue
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#see-whats-playing-next" class="md-nav__link">
@@ -817,7 +839,7 @@
   <span class="md-ellipsis">
     
   
-  Spotify connection
+  Spotify setup and playback
 
     
   </span>
@@ -877,6 +899,28 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#search-for-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Search for tracks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#play-now-or-add-to-the-queue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Play now or add to the queue
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#see-whats-playing-next" class="md-nav__link">
@@ -990,9 +1034,44 @@
   
 
 
-<h1 id="spotify-queue-liked-songs-and-playlists">Spotify queue, Liked Songs, and playlists<a class="headerlink" href="#spotify-queue-liked-songs-and-playlists" title="Permanent link">&para;</a></h1>
-<p>These features require a <a href="../spotify-setup/">Spotify connection</a> and
-Spotify as the selected player.</p>
+<h1 id="spotify-search-queue-liked-songs-and-playlists">Spotify search, queue, Liked Songs, and playlists<a class="headerlink" href="#spotify-search-queue-liked-songs-and-playlists" title="Permanent link">&para;</a></h1>
+<p>Select the Spotify desktop app in Now Playing and
+<a href="../spotify-setup/">connect your Spotify account</a> to use these features.</p>
+<h2 id="search-for-tracks">Search for tracks<a class="headerlink" href="#search-for-tracks" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Press <code>f</code> or click the search button. The button expands into a
+   search field inside the panel.</li>
+<li>Type a song title or artist and press <code>Enter</code>. The track wheel shows
+   up to 10 matches with their artist names.</li>
+<li>Use <code>j</code> / <code>k</code> or <code>Down</code> / <code>Up</code> to move the highlight. Click an
+   adjacent result to highlight it. Press <code>f</code> again or click the field
+   to edit the query.</li>
+</ol>
+<p>The wheel's middle entry is highlighted. Press <code>Space</code> to mark it or
+remove its mark. You can mark up to 20 tracks, and marks carry over when
+you search again. <code>Esc</code> closes search and clears marks; the Now Playing
+panel stays open. Closing search does not undo requests already sent.</p>
+<h2 id="play-now-or-add-to-the-queue">Play now or add to the queue<a class="headerlink" href="#play-now-or-add-to-the-queue" title="Permanent link">&para;</a></h2>
+<p>Playback and queueing require Spotify Premium and permission to control
+playback. If search works but Spotify asks you to reconnect when you play
+or queue a track, see <a href="../spotify-setup/#reconnect-spotify">Reconnect Spotify</a>.</p>
+<ul>
+<li><strong>Play now:</strong> Press <code>Enter</code> in the wheel or click the highlighted
+  track. Spotify starts playing the marked tracks in selection order.
+  With no marks, it plays the highlighted track. Search closes on success.</li>
+<li><strong>Add to queue:</strong> Press <code>Shift+Enter</code> in the wheel or click <strong>Add to
+  queue</strong>. Now Playing adds the marked tracks to the current queue in
+  selection order without interrupting playback. With no marks, it adds
+  the highlighted track. Search stays open.</li>
+</ul>
+<p>To build a queue from two searches, search for the first song and mark it
+with <code>Space</code>. Press <code>f</code>, search for the second song, then mark that result.
+Press <code>Shift+Enter</code> from the wheel. Now Playing shows how many tracks were
+added and clears only the confirmed marks.</p>
+<p>If Spotify needs a device, the wheel shows available devices. Use <code>j</code> /
+<code>k</code> or the arrow keys to choose one, then press <code>Enter</code> to retry the play
+or queue action on that device. If no device appears or only part of your
+batch was added, see <a href="../spotify-troubleshooting/">Spotify troubleshooting</a>.</p>
 <h2 id="see-whats-playing-next">See what's playing next<a class="headerlink" href="#see-whats-playing-next" title="Permanent link">&para;</a></h2>
 <p>The track wheel shows the current track in the middle. The previous track
 appears above if Now Playing observed it, and the next queued item appears
@@ -1010,7 +1089,7 @@ track. The heart button is dimmed while the status is unknown, but
 you can still click it or press <code>a</code> to toggle the track.</p>
 <h2 id="add-the-current-track-to-a-playlist">Add the current track to a playlist<a class="headerlink" href="#add-the-current-track-to-a-playlist" title="Permanent link">&para;</a></h2>
 <p>Press <code>A</code> (<code>Shift+a</code>) to list playlists owned by your connected Spotify
-account, including private playlists. Use <code>Up</code> / <code>Down</code> or <code>k</code> / <code>j</code> to
+account, including private playlists. Use <code>j</code> / <code>k</code> or <code>Down</code> / <code>Up</code> to
 select a playlist, then press <code>Enter</code> to add the track shown in the
 picker. Press <code>Esc</code> to cancel. If playback moves on while the picker is
 open, it still adds the track you opened it for.</p>

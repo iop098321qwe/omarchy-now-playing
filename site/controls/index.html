@@ -430,6 +430,23 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playback shortcuts
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -445,6 +462,37 @@
   
 
       </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#spotify-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Spotify shortcuts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -633,7 +681,7 @@
   <span class="md-ellipsis">
     
   
-  Queue, Liked Songs, and playlists
+  Search, queue, Liked Songs, and playlists
 
     
   </span>
@@ -747,7 +795,7 @@
   <span class="md-ellipsis">
     
   
-  Spotify connection
+  Spotify setup and playback
 
     
   </span>
@@ -785,6 +833,11 @@
                       
                     
                     
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -796,6 +849,25 @@
   
     
   
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#spotify-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Spotify shortcuts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
   
 </nav>
                   </div>
@@ -879,8 +951,9 @@
 
 
 <h1 id="playback-shortcuts">Playback shortcuts<a class="headerlink" href="#playback-shortcuts" title="Permanent link">&para;</a></h1>
-<p>These shortcuts apply while the Now Playing panel is open. Press <code>?</code> to
-show or hide the shortcut hints. Uppercase letters indicate Shift.
+<p>These shortcuts apply in the main Now Playing view. Press <code>?</code> for shortcut
+hints, scroll the hints with <code>j</code> or <code>k</code>, and close them with <code>?</code>, <code>Esc</code>, or
+<code>q</code>. Uppercase letters indicate Shift.
 In Vim key notation, <code>&lt;A-h&gt;</code> means hold Alt and press <code>h</code>.</p>
 <table>
 <thead>
@@ -928,8 +1001,16 @@ In Vim key notation, <code>&lt;A-h&gt;</code> means hold Alt and press <code>h</
 </tr>
 </tbody>
 </table>
-<p>The player determines which actions are available. For example, a live
-stream may not support seeking.</p>
+<p>Click the timeline to jump to a position when the player supports it.
+The waveform beside the track is decorative. Repeat cycles through off,
+current track, and playlist. Available actions depend on the player; a live
+stream, for example, may not support seeking.</p>
+<h2 id="spotify-shortcuts">Spotify shortcuts<a class="headerlink" href="#spotify-shortcuts" title="Permanent link">&para;</a></h2>
+<p>When Spotify is selected, <code>S</code> opens Spotify setup, <code>f</code> opens search once
+connected, <code>a</code> toggles the current track in Liked Songs, and <code>A</code> opens the
+playlist picker. Search uses its own keys: <code>Enter</code> submits a query or plays
+a result, <code>Space</code> marks a result, and <code>Shift+Enter</code> queues the selection.
+See the <a href="../spotify-playback/">Spotify guide</a> for the full workflow.</p>
 <p>See <a href="../media-sources/">Media sources</a> for player selection and
 <a href="../audio/">Volume and mute</a> for audio shortcuts.</p>
 

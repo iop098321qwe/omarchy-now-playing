@@ -658,6 +658,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#reconnect-spotify" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reconnect Spotify
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -681,7 +692,7 @@
   <span class="md-ellipsis">
     
   
-  Queue, Liked Songs, and playlists
+  Search, queue, Liked Songs, and playlists
 
     
   </span>
@@ -795,7 +806,7 @@
   <span class="md-ellipsis">
     
   
-  Spotify connection
+  Spotify setup and playback
 
     
   </span>
@@ -861,6 +872,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Connect for the first time
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reconnect-spotify" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reconnect Spotify
       </span>
     </span>
   </a>
@@ -947,14 +969,15 @@
 
 
 <h1 id="set-up-spotify">Set up Spotify<a class="headerlink" href="#set-up-spotify" title="Permanent link">&para;</a></h1>
-<p>Connect Spotify to preview the next track, manage <strong>Liked Songs</strong>, and
-add tracks to your playlists in Now Playing.</p>
+<p>Connect Spotify to search for tracks, control the queue, manage
+<strong>Liked Songs</strong>, and add tracks to your playlists in Now Playing.
+Open the Spotify desktop app and
+<a href="../media-sources/">select it in Now Playing</a> before connecting.</p>
 <h2 id="connect-for-the-first-time">Connect for the first time<a class="headerlink" href="#connect-for-the-first-time" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open Now Playing while Spotify is selected, then press <code>S</code> or click
-   <strong>Connect Spotify</strong> at the bottom right. The setup window stays
-   open until Spotify connects successfully or you close it.
-   Now Playing opens this guide and the
+   <strong>Connect Spotify</strong>. Use <strong>Setup guide</strong> in the setup window to open
+   this guide and the
    <a href="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a>
    in your regular browser.</li>
 <li>Create a Spotify app with Web API access. In the app's settings, register
@@ -962,18 +985,21 @@ add tracks to your playlists in Now Playing.</p>
    Spotify may require the app owner to have Premium. If the app is in
    development mode, make sure the Spotify account you authorize is
    allowed to use it.</li>
-<li>
-<p>Copy the app's <strong>Client ID</strong>, paste it into the setup window, and
-   select <strong>Connect</strong> or press Enter. You don't need the client secret.</p>
-</li>
-<li>
-<p>In the browser, sign in to the account you use for playback. Approve
-    access to playback state, your profile, your library, and your playlists.
-    Once authorization succeeds, the setup window closes automatically.</p>
-</li>
+<li>Copy the app's <strong>Client ID</strong>, paste it into the setup window, and
+   select <strong>Connect</strong> or press <code>Enter</code>. You don't need the client secret.</li>
+<li>In the browser, sign in to the account you use for playback. Approve
+   access to playback state and control, your profile, your library,
+   and your playlists. The setup window closes after authorization.</li>
 </ol>
-<p>Once connected, see <a href="../spotify-playback/">Spotify playback and playlists</a>. If
-authorization fails, see <a href="../spotify-troubleshooting/">Spotify troubleshooting</a>.</p>
+<h2 id="reconnect-spotify">Reconnect Spotify<a class="headerlink" href="#reconnect-spotify" title="Permanent link">&para;</a></h2>
+<p>If you connected before search and queue controls were added, the saved
+connection may lack permission to control Spotify playback. With Spotify
+selected, press <code>S</code> or click <strong>Reconnect Spotify</strong>. Use the prefilled
+client ID and approve the requested permissions in your browser. Now
+Playing keeps the previous connection until the new one succeeds.</p>
+<p>Once connected, see <a href="../spotify-playback/">Spotify search, queue, and playlists</a>.
+If authorization fails, see
+<a href="../spotify-troubleshooting/">Spotify troubleshooting</a>.</p>
 
 
 
@@ -1030,13 +1056,13 @@ authorization fails, see <a href="../spotify-troubleshooting/">Spotify troublesh
         
         
           
-          <a href="../spotify-playback/" class="md-footer__link md-footer__link--next" aria-label="Next: Queue, Liked Songs, and playlists">
+          <a href="../spotify-playback/" class="md-footer__link md-footer__link--next" aria-label="Next: Search, queue, Liked Songs, and playlists">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Queue, Liked Songs, and playlists
+                Search, queue, Liked Songs, and playlists
               </div>
             </div>
             <div class="md-footer__button md-icon">

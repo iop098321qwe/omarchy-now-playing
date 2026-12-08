@@ -692,7 +692,7 @@
   <span class="md-ellipsis">
     
   
-  Queue, Liked Songs, and playlists
+  Search, queue, Liked Songs, and playlists
 
     
   </span>
@@ -806,7 +806,7 @@
   <span class="md-ellipsis">
     
   
-  Spotify connection
+  Spotify setup and playback
 
     
   </span>
@@ -975,7 +975,9 @@
 <h1 id="bar-display-and-global-shortcut">Bar display and global shortcut<a class="headerlink" href="#bar-display-and-global-shortcut" title="Permanent link">&para;</a></h1>
 <h2 id="customize-the-bar-display">Customize the bar display<a class="headerlink" href="#customize-the-bar-display" title="Permanent link">&para;</a></h2>
 <p>Right-click the widget to switch between the icon-only view and the
-track-and-artist view. Now Playing remembers your choice.</p>
+track-and-artist view. Now Playing remembers your choice. A vertical bar
+shows only the icon; a horizontal bar may shorten or hide the title when
+space is limited.</p>
 <p>The icon follows the app playing media and retains the last playback icon
 when nothing is playing. A browser that reports an HTTPS page URL can
 supply a site favicon; installed web apps can supply an icon through their
@@ -985,7 +987,8 @@ artwork before showing a generic playback symbol.</p>
 <p>Add this binding to <code>~/.config/hypr/bindings.lua</code>:</p>
 <div class="language-lua highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">o</span><span class="p">.</span><span class="nf">bind</span><span class="p">(</span><span class="s2">"SUPER + CTRL + M"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Now Playing"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">panel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"grymm.now-playing"</span><span class="w"> </span><span class="p">})</span>
 </span></code></pre></div>
-<p>Press <code>Super+Ctrl+m</code> to open the panel, then <code>?</code> for shortcut hints.</p>
+<p>Press <code>Super+Ctrl+m</code> to open the panel, then <code>?</code> for shortcut hints.
+Press <code>Esc</code> in the main playback view or click outside the panel to close it.</p>
 
 
 

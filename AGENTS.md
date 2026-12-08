@@ -59,9 +59,9 @@ tooling configs, or release automation.
 - `docs/index.md`: Documentation landing page.
 - `docs/installation.md`: Installation and first use.
 - `docs/media-sources.md`: Select players and return to their windows.
-- `docs/spotify-playback.md`: Spotify queue, Liked Songs, and playlists.
+- `docs/spotify-playback.md`: Spotify search, queue, Liked Songs, and playlists.
 - `docs/spotify-setup.md`: Spotify authorization.
-- `docs/spotify-troubleshooting.md`: Reconnection and authorization help.
+- `docs/spotify-troubleshooting.md`: Spotify setup, playback, and queue help.
 - `docs/troubleshooting.md`: Troubleshoot playback and bar display.
 - `done.txt`: Root completed task list placeholder for bootstrap workflows.
 - `i18n/en.json`: English text and shortcut hints.
@@ -72,7 +72,7 @@ tooling configs, or release automation.
 - `package.json`: npm tooling dependencies and Husky setup.
 - `release_status.py`: Installed version and cached GitHub release checks.
 - `site/`: Generated documentation output; individual files omitted.
-- `spotify_library.py`: Spotify authorization, queue, library, and playlists.
+- `spotify_library.py`: Spotify authorization, search, playback, and library.
 - `todo.txt`: Root task list placeholder for bootstrap workflows.
 - `zensical.toml`: Documentation site configuration and navigation.
 
@@ -85,7 +85,8 @@ tooling configs, or release automation.
 - Application volume uses matching PipeWire playback streams when
   available and falls back to MPRIS volume otherwise.
 - The panel caches Spotify's Web API queue for the track wheel and
-  follows playback changes through MPRIS.
+  follows playback changes through MPRIS. Search reuses the wheel for
+  catalog results, track selection, and Spotify device selection.
 
 ## Commands
 
@@ -175,8 +176,8 @@ tooling configs, or release automation.
 
 - An MPRIS player provides metadata and playback controls over the session
   bus. Capabilities vary by player.
-- Spotify queue, library, and playlist access require Python 3, Omarchy's
-  browser launcher for authorization, and Spotify Web API access.
+- Spotify search, playback, queue, library, and playlists require Python 3,
+  Omarchy's browser launcher for authorization, and Spotify Web API access.
 - Remote playback icons require Python 3 and curl.
 - Release checks use Python 3, NetworkManager's `nmcli`, curl, and the
   GitHub Releases API.
@@ -201,6 +202,10 @@ tooling configs, or release automation.
 
 ## Maintenance
 
+- After any code change, review `docs/` against the current behavior.
+  Update guides for affected features, controls, setup, and troubleshooting
+  in the same work session. Commit any guide updates separately from code
+  as `docs(scope): subject`, using a scope that names the affected area.
 - After any code, config, or doc change, recheck the tracked-file
   inventory, commands, dependencies, and release and testing workflows.
   Update this file in the same work session when guidance is stale.

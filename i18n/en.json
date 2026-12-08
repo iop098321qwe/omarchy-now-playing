@@ -43,6 +43,7 @@
   "help.spotify": "Spotify",
   "help.spotifyLike": "Add or remove track from Liked Songs",
   "help.spotifyPlaylist": "Add track to a playlist",
+  "help.spotifySearch": "Search Spotify for tracks",
   "help.spotifySetup": "Set up Spotify",
   "spotifyLike": "(a) Like",
   "spotifyLiked": "(a) Liked",
@@ -67,5 +68,26 @@
   "playlistReconnect": "Reconnect Spotify with S to use playlists.",
   "playlistAdded": "Added to playlist.",
   "playlistLoadFailed": "Could not load Spotify playlists.",
-  "playlistAddFailed": "Spotify did not confirm the playlist addition."
+  "playlistAddFailed": "Spotify did not confirm the playlist addition.",
+  "search.placeholder": "Search Spotify by song or artist",
+  "search.start": "Type a song or artist and press Enter.",
+  "search.working": "Waiting for Spotify…",
+  "search.noResults": "No matching tracks.",
+  "search.failed": "Spotify could not complete the request.",
+  "search.uncertain": "Spotify did not confirm the last request. Check playback or the queue before retrying.",
+  "search.rateLimit": "Spotify is limiting requests. Wait before retrying.",
+  "search.reconnect": "Reconnect Spotify to grant playback access.",
+  "search.device": "Open Spotify on an available device, then retry.",
+  "search.chooseDevice": "Choose a Spotify device to retry.",
+  "search.deviceKeys": "j/k: select · Enter: retry · Esc: cancel",
+  "search.resultKeys": "j/k: select · Space: mark · Enter: play · Shift+Enter: queue · f: edit · Esc: cancel",
+  "search.markLimit": "Select up to %1 tracks.",
+  "search.queue": {
+    "one": "Add %1 to queue · Shift+Enter",
+    "other": "Add %1 to queue · Shift+Enter"
+  },
+  "search.queued": {
+    "one": "%1 track added to the queue.",
+    "other": "%1 tracks added to the queue."
+  }
 }

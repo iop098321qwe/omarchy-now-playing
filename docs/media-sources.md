@@ -9,6 +9,10 @@ one Now Playing controls:
 Changing the selection directs subsequent playback commands to that player.
 It does not pause the other player.
 
+For [Spotify search and queue controls](spotify-playback.md), select the
+Spotify desktop app. A browser playing Spotify may appear as its own media
+source and still support the usual playback shortcuts.
+
 ## Return to the selected app
 
 Press `o` or click the external-link button marked **o**. Now Playing can

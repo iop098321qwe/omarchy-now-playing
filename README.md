@@ -5,7 +5,8 @@ controlling it from the keyboard. It works with desktop apps and browsers
 that expose an MPRIS media player.
 
 Use the panel to play, skip, seek, adjust volume, or switch between players.
-An optional Spotify connection adds a queue preview and Liked Songs controls.
+Connect the Spotify desktop app to search for tracks, play or queue a
+selection, preview what's next, and manage Liked Songs and playlists.
 
 [Documentation](https://iop098321qwe.github.io/omarchy-now-playing/) ·
 [Installation and first use][install]

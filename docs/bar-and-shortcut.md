@@ -3,7 +3,9 @@
 ## Customize the bar display
 
 Right-click the widget to switch between the icon-only view and the
-track-and-artist view. Now Playing remembers your choice.
+track-and-artist view. Now Playing remembers your choice. A vertical bar
+shows only the icon; a horizontal bar may shorten or hide the title when
+space is limited.
 
 The icon follows the app playing media and retains the last playback icon
 when nothing is playing. A browser that reports an HTTPS page URL can
@@ -20,3 +22,4 @@ o.bind("SUPER + CTRL + M", "Now Playing", { panel = "grymm.now-playing" })
 ```
 
 Press `Super+Ctrl+m` to open the panel, then `?` for shortcut hints.
+Press `Esc` in the main playback view or click outside the panel to close it.

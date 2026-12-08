@@ -21,5 +21,5 @@ or remote artwork requires Python 3 and curl, with no browser extension.
 If the app does not provide a usable icon or artwork, the generic symbol is
 expected.
 
-If only Spotify's queue or Liked Songs is affected, see
-[Spotify connection troubleshooting](spotify-troubleshooting.md).
+If Spotify search, queueing, or Liked Songs is affected, see
+[Spotify troubleshooting](spotify-troubleshooting.md).

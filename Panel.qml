@@ -30,6 +30,27 @@ Panel {
   property string playlistTrackTitle: ""
   property var playlistEntries: []
   property var playlistRequest: []
+  property bool searchOpen: false
+  property int searchSession: 0
+  property var searchRequest: null
+  property var searchResults: []
+  property var searchMarks: []
+  property int searchIndex: 0
+  property var searchDevices: []
+  property int searchDeviceIndex: 0
+  property var searchDeviceRequest: null
+  property string searchFeedback: ""
+  property int searchQueued: 0
+  readonly property bool canSearchSpotify: spotifySelected && spotifyConnected
+  readonly property bool searchBusy: !!searchRequest
+    || (spotifySearch.running && spotifySearch.session === searchSession)
+  readonly property bool searchPlaybackBusy:
+    (searchRequest !== null && searchRequest.action !== "search")
+    || (spotifySearch.running && spotifySearch.session === searchSession
+      && spotifySearch.request?.action !== "search")
+  readonly property var searchHighlight: searchResults[searchIndex] ?? null
+  readonly property var searchTracks: searchMarks.length ? searchMarks
+    : searchHighlight ? [searchHighlight.id] : []
   property var spotifyLiked: null
   property bool spotifyNeedsSetup: false
   property bool spotifyConnected: false
@@ -472,6 +493,7 @@ Panel {
       selectedPlayer = ""
       hintsVisible = false
       closePlaylistPicker()
+      closeSpotifySearch()
       spotifyNoticeTimer.stop()
       spotifyNoticeKey = ""
     } else {
@@ -492,6 +514,8 @@ Panel {
   onSpotifySelectedChanged: {
     if (!spotifySelected) closePlaylistPicker()
   }
+
+  onCanSearchSpotifyChanged: if (!canSearchSpotify) closeSpotifySearch()
 
   onSpotifyQueueActiveChanged: {
     spotifyQueueSession++
@@ -663,7 +687,17 @@ Panel {
 
   function flushSpotifyRequests() {
     if (spotifyLibrary.running || spotifyAuthorization.running
-        || spotifyQueueProcess.running || spotifyPlaylists.running) return
+        || spotifyQueueProcess.running || spotifyPlaylists.running
+        || spotifySearch.running) return
+    if (searchRequest) {
+      spotifySearch.session = searchSession
+      spotifySearch.request = searchRequest
+      spotifySearch.command = ["python3", spotifyScript, searchRequest.action,
+        "--", JSON.stringify(searchRequest.payload)]
+      spotifySearch.running = true
+      searchRequest = null
+      return
+    }
     if (playlistRequest.length) {
       spotifyPlaylists.action = playlistRequest[0]
       spotifyPlaylists.command = ["python3", spotifyScript, ...playlistRequest]
@@ -714,6 +748,147 @@ Panel {
     playlistTrack = ""
     playlistEntries = []
     if (playlistRequest[0] === "playlists") playlistRequest = []
+  }
+
+  function openSpotifySearch() {
+    if (!opened || !canSearchSpotify || searchDevices.length) return
+    searchOpen = true
+    viewport.contentY = 0
+    searchField.forceActiveFocus()
+  }
+
+  function closeSpotifySearch() {
+    if (!searchOpen) return
+    searchSession++
+    searchOpen = false
+    searchRequest = null
+    searchResults = []
+    searchMarks = []
+    searchIndex = 0
+    searchDevices = []
+    searchDeviceIndex = 0
+    searchDeviceRequest = null
+    searchFeedback = ""
+    searchQueued = 0
+    searchField.clear()
+    if (opened) shortcuts.forceActiveFocus()
+  }
+
+  function submitSpotifySearch() {
+    const query = searchField.text.trim()
+    if (!query || searchPlaybackBusy) return
+    searchResults = []
+    searchIndex = 0
+    searchFeedback = ""
+    searchQueued = 0
+    shortcuts.forceActiveFocus()
+    searchRequest = {action: "search", payload: query}
+    flushSpotifyRequests()
+  }
+
+  function moveSpotifySearch(direction) {
+    if (searchDevices.length) {
+      const index = Math.max(0, Math.min(
+        searchDevices.length - 1, searchDeviceIndex + direction))
+      if (index === searchDeviceIndex) return
+      searchDeviceIndex = index
+    } else {
+      if (!searchResults.length) return
+      const index = Math.max(0, Math.min(
+        searchResults.length - 1, searchIndex + direction))
+      if (index === searchIndex) return
+      searchIndex = index
+    }
+    spotifyWheel.roll(direction)
+  }
+
+  function toggleSearchMark() {
+    if (!searchHighlight || searchBusy) return
+    const id = searchHighlight.id
+    if (searchMarks.includes(id)) {
+      searchMarks = searchMarks.filter(track => track !== id)
+    } else if (searchMarks.length < spotifyQueueLimit) {
+      searchMarks = [...searchMarks, id]
+    } else {
+      searchFeedback = "search.markLimit"
+      return
+    }
+    if (searchFeedback === "search.markLimit") searchFeedback = ""
+  }
+
+  function submitSearchPlayback(action) {
+    if (searchBusy || !searchTracks.length) return
+    searchQueued = 0
+    runSearchPlayback(action, searchTracks, "")
+  }
+
+  function retrySearchPlayback() {
+    const device = searchDevices[searchDeviceIndex]
+    if (!device || !searchDeviceRequest || searchBusy) return
+    const {action, tracks} = searchDeviceRequest
+    searchDevices = []
+    searchDeviceRequest = null
+    runSearchPlayback(action, tracks, device.id)
+  }
+
+  function runSearchPlayback(action, tracks, device) {
+    searchFeedback = ""
+    shortcuts.forceActiveFocus()
+    searchRequest = {action, payload: {tracks, device}}
+    flushSpotifyRequests()
+  }
+
+  function finishSpotifySearch(request, result) {
+    if (request.action === "search") {
+      if (searchRequest || request.payload !== searchField.text.trim()) return
+      searchResults = result.items ?? []
+      searchFeedback = result.error ? "search." + result.error
+        : searchResults.length ? "" : "search.noResults"
+      return
+    }
+    const completed = result.completed ?? []
+    if (request.action === "queue-add" && completed.length) {
+      searchQueued += completed.length
+      searchMarks = searchMarks.filter(id => !completed.includes(id))
+    }
+    if (!result.error) {
+      if (request.action === "play") closeSpotifySearch()
+      return
+    }
+    if (result.error === "device" && result.devices?.length) {
+      searchDevices = result.devices
+      searchDeviceIndex = 0
+      searchDeviceRequest = {
+        action: request.action,
+        tracks: request.payload.tracks.filter(id => !completed.includes(id))
+      }
+    }
+    searchFeedback = "search." + result.error
+  }
+
+  Process {
+    id: spotifySearch
+    property int session: 0
+    property var request: null
+    stdout: StdioCollector { id: searchOutput }
+
+    onExited: function(code, status) {
+      Qt.callLater(root.flushSpotifyRequests)
+      let result = {error: "failed"}
+      if (status === 0 && code === 3) {
+        result.error = "reconnect"
+      } else if (status === 0 && code === 0) {
+        try {
+          result = JSON.parse(searchOutput.text)
+        } catch (error) {
+          console.warn("Now Playing: invalid Spotify search response", error)
+        }
+      }
+      if (request.action !== "search" && root.spotifyQueueActive)
+        root.spotifyQueuePending = true
+      if (root.searchOpen && session === root.searchSession)
+        root.finishSpotifySearch(request, result)
+    }
   }
 
   function addToPlaylist() {
@@ -768,7 +943,8 @@ Panel {
 
   function authorizeSpotify() {
     if (!clientId.acceptableInput || spotifyAuthorization.running || spotifyLibrary.running
-        || spotifyQueueProcess.running || spotifyPlaylists.running) return
+        || spotifyQueueProcess.running || spotifyPlaylists.running
+        || spotifySearch.running) return
     spotifySetupFeedback = "spotifyAuthorizing"
     spotifyAuthorization.command = ["python3", spotifyScript, "authorize", clientId.text]
     spotifyAuthorization.running = true
@@ -794,7 +970,8 @@ Panel {
     }
     spotifyQueuePending = true
     if (spotifyQueueProcess.running || spotifyLibrary.running
-        || spotifyAuthorization.running || spotifyPlaylists.running)
+        || spotifyAuthorization.running || spotifyPlaylists.running
+        || spotifySearch.running)
       return
     const now = Date.now()
     const wait = spotifyQueueRequestedAt + 1000 - now
@@ -1284,6 +1461,37 @@ Panel {
         const dismissHelp = (event.key === Qt.Key_Escape || event.key === Qt.Key_Q)
           && modifiers === Qt.NoModifier
 
+        if (root.searchOpen) {
+          if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab
+              || searchField.activeFocus) {
+            event.accepted = false
+            return
+          }
+          const plain = modifiers === Qt.NoModifier
+          const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+          if (plain && event.key === Qt.Key_Escape && !event.isAutoRepeat)
+            root.closeSpotifySearch()
+          else if (plain && (event.key === Qt.Key_J || event.key === Qt.Key_Down))
+            root.moveSpotifySearch(1)
+          else if (plain && (event.key === Qt.Key_K || event.key === Qt.Key_Up))
+            root.moveSpotifySearch(-1)
+          else if (!event.isAutoRepeat) {
+            if (root.searchDevices.length) {
+              if (plain && enter) root.retrySearchPlayback()
+            } else if (shifted && event.key === Qt.Key_S
+                && root.searchFeedback === "search.reconnect") {
+              root.startSpotifySetup()
+            } else if (plain && event.key === Qt.Key_F) {
+              root.openSpotifySearch()
+            } else if (plain && event.key === Qt.Key_Space) {
+              root.toggleSearchMark()
+            } else if ((plain || shifted) && enter) {
+              root.submitSearchPlayback(shifted ? "queue-add" : "play")
+            }
+          }
+          return
+        }
+
         if (root.playlistTrack) {
           if (modifiers !== Qt.NoModifier) return
           if (dismissHelp && !event.isAutoRepeat) root.closePlaylistPicker()
@@ -1388,6 +1596,12 @@ Panel {
             case Qt.Key_O:
               if (!event.isAutoRepeat) root.focusPlayerApp()
               return
+            case Qt.Key_F:
+              if (root.canSearchSpotify) {
+                if (!event.isAutoRepeat) root.openSpotifySearch()
+                return
+              }
+              break
             case Qt.Key_A:
               if (root.spotifySelected) {
                 if (!event.isAutoRepeat) root.toggleSpotifyTrack()
@@ -1420,7 +1634,7 @@ Panel {
         anchors.bottom: parent.bottom
         spacing: Style.space(4)
         visible: root.installedVersion !== "" && !root.hintsVisible
-          && root.playlistTrack === ""
+          && root.playlistTrack === "" && !root.searchOpen
 
         Text {
           textFormat: Text.PlainText
@@ -1455,6 +1669,60 @@ Panel {
         spacing: Style.space(8)
 
         Item {
+          Layout.fillWidth: true
+          visible: root.canSearchSpotify
+          implicitHeight: Math.max(searchButton.implicitHeight,
+            searchField.implicitHeight)
+
+          Item {
+            anchors.left: parent.left
+            width: root.searchOpen ? parent.width : searchButton.implicitWidth
+            height: parent.height
+            clip: true
+
+            Behavior on width {
+              NumberAnimation {
+                duration: Style.duration(root.searchOpen ? 180 : 120)
+                easing.type: Easing.OutCubic
+              }
+            }
+
+            Control {
+              id: searchButton
+              anchors.fill: parent
+              visible: !root.searchOpen
+              iconText: "󰍉"
+              text: "f"
+              tooltipText: strings.t("help.spotifySearch")
+              onClicked: root.openSpotifySearch()
+            }
+
+            TextField {
+              id: searchField
+              anchors.fill: parent
+              visible: root.searchOpen
+              enabled: !root.searchDevices.length
+              readOnly: root.searchPlaybackBusy
+              maximumLength: 256
+              selectByMouse: true
+              foreground: root.foreground
+              placeholderText: strings.t("search.placeholder")
+              Accessible.name: strings.t("help.spotifySearch")
+              onTextEdited: {
+                root.searchResults = []
+                root.searchIndex = 0
+                root.searchFeedback = ""
+                root.searchQueued = 0
+              }
+              onAccepted: root.submitSpotifySearch()
+              Keys.onEscapePressed: event => {
+                if (!event.isAutoRepeat) root.closeSpotifySearch()
+              }
+            }
+          }
+        }
+
+        Item {
           id: spotifyWheel
           Layout.fillWidth: true
           // Keep the shared track and controls in place across sources.
@@ -1475,13 +1743,28 @@ Panel {
             return Math.max(Style.space(80),
               Math.ceil(Math.max(...widths)) + Style.space(4))
           }
-          readonly property var items: [
-            root.spotifySelected ? root.spotifyPreviousItem : null,
-            { title: root.title || strings.t(root.player ? "untitled" : "empty"),
-              artist: root.artist },
-            root.spotifySelected ? root.spotifyQueueEntries[0] : null
-          ]
+          readonly property var searchItems: root.searchDevices.length
+            ? root.searchDevices : root.searchResults
+          readonly property int searchCursor: root.searchDevices.length
+            ? root.searchDeviceIndex : root.searchIndex
+          readonly property var items: root.searchOpen
+            ? [searchItems[searchCursor - 1], searchItems[searchCursor],
+                searchItems[searchCursor + 1]]
+            : [
+                root.spotifySelected ? root.spotifyPreviousItem : null,
+                { title: root.title || strings.t(root.player ? "untitled" : "empty"),
+                  artist: root.artist },
+                root.spotifySelected ? root.spotifyQueueEntries[0] : null
+              ]
           property real offset: 0
+
+          visible: !root.searchOpen || searchItems.length > 0
+
+          function roll(direction) {
+            wheelRoll.stop()
+            offset = direction * rowHeight
+            wheelRoll.start()
+          }
 
           FontMetrics {
             id: queuedTitleMetrics
@@ -1499,14 +1782,13 @@ Panel {
           Connections {
             target: root
             function onSpotifyWheelStep(direction) {
-              wheelRoll.stop()
-              spotifyWheel.offset = direction * spotifyWheel.rowHeight
-              wheelRoll.start()
+              if (!root.searchOpen) spotifyWheel.roll(direction)
             }
             function onSpotifySelectedChanged() {
               wheelRoll.stop()
               spotifyWheel.offset = 0
             }
+            function onSearchOpenChanged() { onSpotifySelectedChanged() }
           }
 
           NumberAnimation {
@@ -1530,6 +1812,9 @@ Panel {
                 id: wheelRow
                 required property int index
                 readonly property var track: spotifyWheel.items[index]
+                readonly property bool marked: root.searchOpen
+                  && !root.searchDevices.length && !!track
+                  && root.searchMarks.includes(track.id)
                 readonly property real distance: Math.min(1.5, Math.abs(
                   index - 1 + spotifyWheel.offset / spotifyWheel.rowHeight))
                 width: trackRows.width
@@ -1547,14 +1832,32 @@ Panel {
                     width: parent.width
                     font: wheelRow.index === 1
                       ? currentTitleMetrics.font : queuedTitleMetrics.font
-                    wrapMode: Text.Wrap
-                    text: wheelRow.track?.title ?? ""
+                    wrapMode: root.searchOpen ? Text.NoWrap : Text.Wrap
+                    elide: root.searchOpen ? Text.ElideRight : Text.ElideNone
+                    text: (wheelRow.marked ? "✓ " : "") + (wheelRow.track?.title ?? "")
                   }
                   Label {
                     width: parent.width
                     font.pixelSize: Style.font.caption
                     elide: Text.ElideRight
                     text: wheelRow.track?.artist || " "
+                  }
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  enabled: root.searchOpen && !!wheelRow.track && !root.searchBusy
+                  cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                  onClicked: {
+                    const direction = wheelRow.index - 1
+                    if (direction) {
+                      shortcuts.forceActiveFocus()
+                      root.moveSpotifySearch(direction)
+                    } else if (root.searchDevices.length) {
+                      root.retrySearchPlayback()
+                    } else {
+                      root.submitSearchPlayback("play")
+                    }
                   }
                 }
               }
@@ -1570,7 +1873,8 @@ Panel {
                 - spotifyWheel.columnGap
               : 0
             height: Style.space(108)
-            visible: !!root.player && parent.width >= Style.space(240)
+            visible: !root.searchOpen && !!root.player
+              && parent.width >= Style.space(240)
 
             readonly property bool active: visible && root.opened
             readonly property color accent: Commons.Color.accent
@@ -1778,9 +2082,59 @@ Panel {
           }
         }
 
+        ColumnLayout {
+          Layout.fillWidth: true
+          visible: root.searchOpen
+          spacing: Style.space(5)
+
+          Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            visible: text !== ""
+            text: root.searchBusy ? strings.t("search.working")
+              : root.searchDevices.length ? strings.t("search.chooseDevice")
+              : root.searchFeedback === "search.markLimit"
+                ? strings.t(root.searchFeedback)
+                  .arg(Commons.I18n.formatNumber(root.spotifyQueueLimit))
+              : root.searchFeedback ? strings.t(root.searchFeedback)
+              : !root.searchResults.length ? strings.t("search.start") : ""
+          }
+
+          Label {
+            visible: root.searchQueued > 0
+            text: strings.tn("search.queued", root.searchQueued)
+              .arg(Commons.I18n.formatNumber(root.searchQueued))
+          }
+
+          Control {
+            visible: root.searchFeedback === "search.reconnect"
+            text: strings.t("spotifyReconnectButton")
+            focusable: visible
+            onClicked: root.startSpotifySetup()
+          }
+
+          Control {
+            visible: !root.searchDevices.length && root.searchTracks.length > 0
+            enabled: !root.searchBusy
+            focusable: visible
+            text: strings.tn("search.queue", root.searchTracks.length)
+              .arg(Commons.I18n.formatNumber(root.searchTracks.length))
+            onClicked: root.submitSearchPlayback("queue-add")
+          }
+
+          Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            visible: !!root.searchResults.length || !!root.searchDevices.length
+            text: strings.t(root.searchDevices.length ? "search.deviceKeys"
+              : "search.resultKeys")
+            font.pixelSize: Style.font.caption
+          }
+        }
+
         Label {
           Layout.fillWidth: true
-          visible: !!root.player
+          visible: !root.searchOpen && !!root.player
           elide: Text.ElideRight
           textFormat: Text.PlainText
           text: root.player?.trackAlbum.slice(0, 256) || " "
@@ -1788,7 +2142,7 @@ Panel {
 
         RowLayout {
           Layout.fillWidth: true
-          visible: !!root.player
+          visible: !root.searchOpen && !!root.player
           Label {
             text: root.players.length <= 1 ? strings.t("player")
               : strings.t("playerCount")
@@ -1844,7 +2198,7 @@ Panel {
 
         RowLayout {
           Layout.fillWidth: true
-          visible: !!root.player
+          visible: !root.searchOpen && !!root.player
           spacing: Style.space(6)
           readonly property bool showTimeline:
             root.length > 0 && !!root.player?.positionSupported
@@ -1899,7 +2253,7 @@ Panel {
         }
 
         Flickable {
-          visible: !!root.player
+          visible: !root.searchOpen && !!root.player
           Layout.fillWidth: true
           implicitHeight: playbackControls.implicitHeight
           contentWidth: Math.max(width, playbackControls.implicitWidth)
@@ -1959,7 +2313,7 @@ Panel {
 
         Label {
           Layout.alignment: Qt.AlignHCenter
-          visible: !!root.player
+          visible: !root.searchOpen && !!root.player
           opacity: root.canVolume ? 1 : 0
           text: strings.t("volume")
             .arg(Commons.I18n.formatNumber(root.volumePercent))
@@ -1967,7 +2321,7 @@ Panel {
 
         RowLayout {
           Layout.fillWidth: true
-          visible: !!root.player
+          visible: !root.searchOpen && !!root.player
           opacity: root.canVolume ? 1 : 0
           enabled: root.canVolume
           spacing: Style.space(6)
@@ -2034,6 +2388,7 @@ Panel {
 
         GridLayout {
           Layout.fillWidth: true
+          visible: !root.searchOpen
           columns: root.spotifySelected
             && playerActions.implicitWidth + columnSpacing
               + spotifyConnection.implicitWidth > width ? 1 : 2
@@ -2277,8 +2632,9 @@ Panel {
                       ["help.close", "Esc"]
                     ]],
                     ["help.spotify", [
-                       ["help.spotifyLike", "a"],
-                       ["help.spotifyPlaylist", "A"],
+                      ["help.spotifyLike", "a"],
+                      ["help.spotifyPlaylist", "A"],
+                      ["help.spotifySearch", "f"],
                       ["help.spotifySetup", "S"]
                     ]]
                   ]

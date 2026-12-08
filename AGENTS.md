@@ -59,9 +59,9 @@ tooling configs, or release automation.
 - `docs/index.md`: Documentation landing page.
 - `docs/installation.md`: Installation and first use.
 - `docs/media-sources.md`: Select players and return to their windows.
-- `docs/spotify-playback.md`: Spotify queue, Liked Songs, and playlists.
+- `docs/spotify-playback.md`: Spotify search, queue, Liked Songs, and playlists.
 - `docs/spotify-setup.md`: Spotify authorization.
-- `docs/spotify-troubleshooting.md`: Reconnection and authorization help.
+- `docs/spotify-troubleshooting.md`: Spotify setup, playback, and queue help.
 - `docs/troubleshooting.md`: Troubleshoot playback and bar display.
 - `done.txt`: Root completed task list placeholder for bootstrap workflows.
 - `i18n/en.json`: English text and shortcut hints.
@@ -202,6 +202,10 @@ tooling configs, or release automation.
 
 ## Maintenance
 
+- After any code change, review `docs/` against the current behavior.
+  Update guides for affected features, controls, setup, and troubleshooting
+  in the same work session. Commit any guide updates separately from code
+  as `docs(scope): subject`, using a scope that names the affected area.
 - After any code, config, or doc change, recheck the tracked-file
   inventory, commands, dependencies, and release and testing workflows.
   Update this file in the same work session when guidance is stale.

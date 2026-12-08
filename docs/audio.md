@@ -7,7 +7,10 @@
 | Toggle system output mute | `m` |
 
 Now Playing adjusts matching PipeWire playback streams when available.
-Otherwise, it uses the player's volume control if the player exposes one.
+Use the volume row's **−** and **+** buttons or the shortcuts above to
+adjust by five percentage points. Matched PipeWire streams can go up to
+150%. If none match, Now Playing uses the player's MPRIS volume control,
+when available, up to 100%.
 
 System mute applies to the output, including audio from other apps. Use
 `m` or the panel's **Mute/Unmute** button even when no player is selected.

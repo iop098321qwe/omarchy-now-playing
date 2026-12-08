@@ -1,2 +1,1 @@
 (B) 2026-12-05 make the now playing widget disappear when there is no media player, which should be considered different from paused, or at least show a generic icon instead of keeping the icon of the last played media where possible #fix @fix
-(A) 2026-12-07 add a search function for Spotify to search a song with `f` keybind, and the button should 'grow' into the search bar when activating via `f` then allow searching, and pressing `esc` would cancel the search function #feat @feat

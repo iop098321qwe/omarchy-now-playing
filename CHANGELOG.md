@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.3](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.1.2...v0.1.3) (2026-12-08)
+
+### Features
+
+* **spotify:** add track search and queue controls ([517f597](https://github.com/iop098321qwe/omarchy-now-playing/commit/517f597d0080acd8a520056700d218b27927eeed))
+
+### Documentation
+
+* **now-playing:** explain Spotify search and queue controls ([3712142](https://github.com/iop098321qwe/omarchy-now-playing/commit/3712142792af68b06b5d27a7746425e52ff26441))
+
 ## [0.1.2](https://github.com/iop098321qwe/omarchy-now-playing/compare/v0.1.1...v0.1.2) (2026-12-06)
 
 ### Bug Fixes

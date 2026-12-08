@@ -1,7 +1,32 @@
-# Spotify queue, Liked Songs, and playlists
+# Spotify search, queue, Liked Songs, and playlists
 
 These features require a [Spotify connection](spotify-setup.md) and
 Spotify as the selected player.
+
+## Search for tracks
+
+Press `f` or click the search button. Type a song or artist and press
+`Enter` to show matches in the track wheel. Use `j` / `k` or
+`Down` / `Up` to move through the results. Press `f` again or click the
+field to refine the query.
+
+- Press `Space` to mark or unmark a track. Marks survive new queries
+  until you close search.
+- Press `Enter` to play the marked tracks immediately in selection order.
+  If nothing is marked, it plays the highlighted track. Search closes
+  after Spotify confirms playback.
+- Press `Shift+Enter` or click **Add to queue** to append the marked
+  tracks in selection order. If nothing is marked, this queues the
+  highlighted track. Search stays open. If only part of a batch succeeds,
+  the panel shows how many were added and keeps the remaining marks.
+- Press `Esc` to close search and clear the marks without closing the
+  panel. This does not undo playback or queue requests already sent.
+
+Playback and queueing from search require Spotify Premium and playback
+permission. If you connected before search was added, press `S` to
+reconnect and approve playback control. If there's no active device,
+choose one from the wheel and press `Enter` to retry. If none are
+listed, open Spotify on a device and retry.
 
 ## See what's playing next
 

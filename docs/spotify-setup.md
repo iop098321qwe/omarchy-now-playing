@@ -1,7 +1,7 @@
 # Set up Spotify
 
-Connect Spotify to preview the next track, manage **Liked Songs**, and
-add tracks to your playlists in Now Playing.
+Connect Spotify to search for tracks, control the queue, manage
+**Liked Songs**, and add tracks to your playlists in Now Playing.
 
 ## Connect for the first time
 
@@ -20,7 +20,8 @@ add tracks to your playlists in Now Playing.
    select **Connect** or press Enter. You don't need the client secret.
 
 4. In the browser, sign in to the account you use for playback. Approve
-    access to playback state, your profile, your library, and your playlists.
+     access to playback state and control, your profile, your library,
+     and your playlists.
     Once authorization succeeds, the setup window closes automatically.
 
 Once connected, see [Spotify playback and playlists](spotify-playback.md). If
